@@ -132,22 +132,19 @@ function protectMath(source: string): Protected {
       continue;
     }
     const t = line.trim();
-    // Bloco: $$ no começo da linha, até a linha que termina em $$ (o número de linhas se mantém).
-    if (t.startsWith("$$")) {
-      const rest = t.slice(2);
+    // Bloco: $$ sozinho na linha, até a linha que termina em $$ (como o remark-math;
+    // `$$x$$` numa linha só é inline). O número de linhas se mantém.
+    if (t === "$$") {
       let end = -1;
-      if (rest.length > 2 && rest.endsWith("$$") && !rest.slice(0, -2).includes("$$")) end = k;
-      else if (!rest.includes("$$")) {
-        for (let l = k + 1; l < lines.length; l++) {
-          if (lines[l].trim().endsWith("$$")) {
-            end = l;
-            break;
-          }
+      for (let l = k + 1; l < lines.length; l++) {
+        if (lines[l].trim().endsWith("$$")) {
+          end = l;
+          break;
         }
       }
       if (end >= 0) {
-        const block = lines.slice(k, end + 1).join("\n").trim();
-        math.push(block.slice(2, -2).trim());
+        const block = lines.slice(k + 1, end + 1).join("\n").trim();
+        math.push(block.slice(0, -2).trim());
         out.push(`{% math i=${math.length - 1} display=true /%}`, ...Array<string>(end - k).fill(""));
         k = end;
         continue;
@@ -165,7 +162,10 @@ const mathTag: Schema = {
   attributes: { i: { type: Number, required: true }, display: { type: Boolean, default: false } },
   transform(node: Node, config: Config) {
     const tex = (config.variables?.__math as string[] | undefined)?.[node.attributes.i as number] ?? "";
-    return node.attributes.display ? new Tag("div", { class: "math math-display" }, [tex]) : new Tag("span", { class: "math math-inline" }, [tex]);
+    if (node.attributes.display) return new Tag("div", { class: "math math-display" }, [tex]);
+    const span = new Tag("span", { class: "math math-inline" }, [tex]);
+    // `$$x$$` sozinho na linha: o Markdoc trata a tag como bloco; o texto continua sendo um parágrafo.
+    return node.inline ? span : new Tag("p", {}, [span]);
   },
 };
 
@@ -231,11 +231,23 @@ const item: Schema = {
   },
 };
 
+const list: Schema = {
+  ...Markdoc.nodes.list,
+  transform(node: Node, config: Config) {
+    const children = node.transformChildren(config);
+    const tasks = children.some((c) => Tag.isTag(c) && c.attributes.class === "task-list-item");
+    const attrs = node.transformAttributes(config);
+    return new Tag(node.attributes.ordered ? "ol" : "ul", tasks ? { ...attrs, class: "contains-task-list" } : attrs, children);
+  },
+};
+
 const CONFIG: Config = {
   tags: { callout, math: mathTag },
   nodes: {
     fence,
     item,
+    list,
+    s: { ...Markdoc.nodes.s, render: "del" },
     // sem o <article> que o Markdoc põe em volta
     document: { ...Markdoc.nodes.document, transform: (node: Node, config: Config) => node.transformChildren(config) },
   },

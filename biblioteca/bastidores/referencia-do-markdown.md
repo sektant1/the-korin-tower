@@ -11,7 +11,7 @@ draft: true
 challenges: [fizzbuzz]
 ---
 
-The text uses Markdown with GitHub's extensions (tables, task lists, ~~strikethrough~~), LaTeX formulas and a few tower shortcuts. Raw HTML is ignored.
+The text is [Markdoc](https://markdoc.dev): Markdown (with tables, task lists and ~~strikethrough~~) plus tags between `{% %}`, LaTeX formulas and a few tower shortcuts. Raw HTML isn't interpreted: it shows up as plain text.
 
 ## Headings and table of contents
 
@@ -31,15 +31,15 @@ Use `##` for sections and `###` for subsections. They go into the table of conte
 
 ## Code
 
-Blocks with a language get syntax highlighting, a label and the "copy" button. With `title="..."` the file name shows up:
+Blocks with a language get syntax highlighting, a label and the "copy" button. With `{% title="..." %}` after the language, the file name shows up:
 
-````md
-```c title="hello.c"
+````md {% process=false %}
+```c {% title="hello.c" %}
 #include <stdio.h>
 ```
 ````
 
-```c title="hello.c"
+```c {% title="hello.c" %}
 #include <stdio.h>
 
 int main(void) {
@@ -55,44 +55,53 @@ fn main() {
 }
 ```
 
+Markdoc reads `{% ... %}` tags even inside code blocks. A block that shows tags as examples (like the ones on this page) needs `{% process=false %}` after the language: ```` ```md {% process=false %} ````.
+
 Inline code with backticks: `malloc(sizeof *p)`. Keys with `<kbd>` don't work (raw HTML is ignored); just write `Ctrl+C` as code.
 
 ## Callouts
 
-Start a quote with the type between `[! ]`. The title is optional:
+Wrap the text in a `callout` tag with one of the types below. The title is optional:
 
-```md
-> [!TIP] Optional title
-> The tip's text.
+```md {% process=false %}
+{% callout type="tip" title="Optional title" %}
+The tip's text.
+{% /callout %}
 ```
 
-> [!NOTE]
-> Extra information you can skip. Also accepts `[!NOTA]` and `[!INFO]`.
+{% callout type="note" %}
+`type="note"`: extra information you can skip.
+{% /callout %}
 
-> [!TIP] Shortcut
-> Something that saves time. Also `[!DICA]`.
+{% callout type="tip" title="Shortcut" %}
+`type="tip"`: something that saves time.
+{% /callout %}
 
-> [!IMPORTANT]
-> What can't slip by. Also `[!IMPORTANTE]`.
+{% callout type="important" %}
+`type="important"`: what can't slip by.
+{% /callout %}
 
-> [!WARNING]
-> A common trap. Also `[!CUIDADO]` and `[!ATENCAO]`.
+{% callout type="warning" %}
+`type="warning"`: a common trap.
+{% /callout %}
 
-> [!CAUTION] Undefined behavior
-> It might wipe your hard drive (or worse: work on your machine). Also `[!PERIGO]`.
+{% callout type="caution" title="Undefined behavior" %}
+`type="caution"`: it might wipe your hard drive (or worse: work on your machine).
+{% /callout %}
 
-> [!SPOILER] Exercise answer
-> Stays closed until someone clicks it. Good for solutions.
+{% callout type="spoiler" title="Exercise answer" %}
+`type="spoiler"`: stays closed until someone clicks it. Good for solutions.
+{% /callout %}
 
 Without a title, the callout uses the reader's language for the default label ("Tip" or "Dica", and so on).
 
-A plain quote (without `[! ]`) is still a quote:
+A plain `>` quote is still a quote:
 
 > Talk is cheap. Show me the code.
 
 ## Math
 
-Inline with `$...$`: the cost is $O(n \log n)$. As a block with `$$`:
+Inline with `$...$` (glued to the text, so `$5 and $10` stays money): the cost is $O(n \log n)$. As a block with `$$`:
 
 $$
 \sum_{i=1}^{n} i = \frac{n(n+1)}{2}

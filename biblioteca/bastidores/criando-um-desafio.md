@@ -36,7 +36,7 @@ challenges/algoritmos/soma-dos-pares/
 
 The top of the file is the configuration (YAML frontmatter). The rest is the statement in Markdown, with formulas in `$...$`.
 
-````markdown title="challenges/algoritmos/soma-dos-pares/README.md"
+````markdown {% title="challenges/algoritmos/soma-dos-pares/README.md" %}
 ---
 title: Soma dos pares
 difficulty: 1
@@ -88,7 +88,7 @@ Saída:
 
 Readers outside Brazil (or anyone who picks English in the header) see `README.en.md` when it exists. Its frontmatter only has `title` and `hints`; everything else (difficulty, languages, limits, tests) comes from `README.md`. The body is the translated statement.
 
-````markdown title="challenges/algoritmos/soma-dos-pares/README.en.md"
+````markdown {% title="challenges/algoritmos/soma-dos-pares/README.en.md" %}
 ---
 title: Sum of evens
 hints:
@@ -113,7 +113,7 @@ The category (`categories.yml`) and the tracks (`tracks.yml`) get an `en:` block
 
 The template is what shows up in the editor. It doesn't solve anything: it brings the `#include`/`use`/`import` the challenge needs and an empty `main`.
 
-```c title="template.c"
+```c {% title="template.c" %}
 #include <stdio.h>
 
 int main(void) {
@@ -122,7 +122,7 @@ int main(void) {
 }
 ```
 
-```python title="template.py"
+```python {% title="template.py" %}
 import sys
 
 # your code here
@@ -134,7 +134,7 @@ Only include the imports the reference solution uses. If the challenge is about 
 
 `solution.<ext>` is the official answer. It's the proof that the challenge can be solved within the time limit, and it unlocks for the player when they solve it or give up.
 
-```c title="solution.c"
+```c {% title="solution.c" %}
 #include <stdio.h>
 
 int main(void) {
@@ -178,14 +178,14 @@ The whole batch (compiling and running every test) gets **5 seconds**. In practi
 
 LeetCode style: the player implements a function or class and doesn't write `main`. For that, create `driver.<ext>`: it's appended **after** the player's code, reads stdin, calls the function and prints.
 
-```c title="template.c"
+```c {% title="template.c" %}
 #include <stdint.h>
 
 /* returns the sum of the evens in v[0..n) */
 int64_t sum_evens(const int64_t *v, int n);
 ```
 
-```c title="driver.c"
+```c {% title="driver.c" %}
 #include <stdio.h>
 #include <stdlib.h>
 

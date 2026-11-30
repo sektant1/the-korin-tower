@@ -15,7 +15,7 @@ Every Library post is a `.md` file inside the repository's `biblioteca/` folder.
 
 Any `.md` inside `biblioteca/` (in any subfolder) becomes a post. Subfolders are just for organizing; the URL comes from the file name:
 
-```text title="layout"
+```text {% title="layout" %}
 biblioteca/
 ├── series.yml                     ← list of series
 ├── assets/                        ← images
@@ -28,14 +28,15 @@ biblioteca/
 
 Left out: `README.md`, files starting with `_` (good for notes) and everything inside `assets/`.
 
-> [!TIP] Pretty URLs
-> The file name becomes the URL. To change it without renaming, use `slug: another-name` in the frontmatter. Lowercase letters, numbers and hyphens only.
+{% callout type="tip" title="Pretty URLs" %}
+The file name becomes the URL. To change it without renaming, use `slug: another-name` in the frontmatter. Lowercase letters, numbers and hyphens only.
+{% /callout %}
 
 ## The frontmatter
 
 The block between `---` at the top of the file says what the post is:
 
-```yaml title="full frontmatter"
+```yaml {% title="full frontmatter" %}
 ---
 title: Pointers without fear        # required
 date: 2026-11-12                    # required (YYYY-MM-DD)
@@ -67,7 +68,7 @@ A tutorial (`tutorial`) is step by step, from zero to working, for someone follo
 
 A series is a sequence of posts read in order. Declare the series once in `biblioteca/series.yml`:
 
-```yaml title="biblioteca/series.yml"
+```yaml {% title="biblioteca/series.yml" %}
 - id: pointers-by-hand
   title: Ponteiros na unha
   description: De endereço de memória a linked list genérica.
@@ -78,8 +79,9 @@ A series is a sequence of posts read in order. Declare the series once in `bibli
 
 And in each post of the series, `series: pointers-by-hand` and `part: 1`, `part: 2`... The list of series in the index, the series page, the "part 2 of 5", the previous/next buttons and the reading progress are all generated from that.
 
-> [!NOTE]
-> The order of the series in the index is the order in `series.yml`. A series with no published post doesn't show up.
+{% callout type="note" %}
+The order of the series in the index is the order in `series.yml`. A series with no published post doesn't show up.
+{% /callout %}
 
 ## Languages
 
@@ -99,7 +101,8 @@ npm run dev   # open /biblioteca: drafts show up, text updates on save
 npm test      # loads the whole folder and flags bad frontmatter
 ```
 
-> [!WARNING] A typo takes down the index
-> A post with invalid frontmatter (a series that doesn't exist, a repeated `part`, a bad date) makes the index show the error instead of the list. `npm test` catches it before the deploy.
+{% callout type="warning" title="A typo takes down the index" %}
+A post with invalid frontmatter (a series that doesn't exist, a repeated `part`, a bad date) makes the index show the error instead of the list. `npm test` catches it before the deploy.
+{% /callout %}
 
 What you can write inside the text is in the [Markdown reference](doc:referencia-do-markdown).

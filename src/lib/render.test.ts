@@ -116,3 +116,15 @@ test("LaTeX chega cru ao KaTeX: \\, \\{ e \\\\ não são escapes de Markdown", a
   assert.match(html, /<annotation encoding="application\/x-tex">\\\{a\\\}<\/annotation>/);
   assert.match(html, /<annotation encoding="application\/x-tex">a \\\\ b<\/annotation>/);
 });
+
+test("$$x$$ numa linha só é inline, como no remark-math; bloco só com $$ sozinho na linha", async () => {
+  const { html } = await post("Dobra:\n\n$$0 \\to 4 \\to 8$$");
+  assert.doesNotMatch(html, /katex-display/);
+  assert.match(html, /<p><span class="katex">/);
+});
+
+test("riscado é <del> e a lista de tarefas marca o <ul>", async () => {
+  const { html } = await post("~~velho~~\n\n- [x] a\n- [ ] b");
+  assert.match(html, /<del>velho<\/del>/);
+  assert.match(html, /<ul class="contains-task-list">/);
+});

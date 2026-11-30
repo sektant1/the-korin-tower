@@ -18,7 +18,7 @@ The example here is a three-part series called "Pointers by hand".
 
 Every series starts in `biblioteca/series.yml`. Add an item to the file:
 
-```yaml title="biblioteca/series.yml"
+```yaml {% title="biblioteca/series.yml" %}
 - id: bastidores
   title: Bastidores da Biblioteca
   description: Como escrever e publicar posts na Biblioteca.
@@ -40,11 +40,13 @@ Every series starts in `biblioteca/series.yml`. Add an item to the file:
 | `scene` | no | Banner image, from 1 to 8 (the same as the floors). Without it, the site picks a fixed one from the `id`. |
 | `en` | no | `title` and `description` for readers browsing in English. |
 
-> [!NOTE] The file order is the site order
-> Series show up in the index in the same order as in `series.yml`, and the volume number (VOL.01, VOL.02...) comes from that position. To feature a new series, put it at the top.
+{% callout type="note" title="The file order is the site order" %}
+Series show up in the index in the same order as in `series.yml`, and the volume number (VOL.01, VOL.02...) comes from that position. To feature a new series, put it at the top.
+{% /callout %}
 
-> [!WARNING] Don't change the id after publishing
-> The `id` is in the series URL and it's how each reader's browser stores their progress. To change the displayed name, change only the `title`.
+{% callout type="warning" title="Don't change the id after publishing" %}
+The `id` is in the series URL and it's how each reader's browser stores their progress. To change the displayed name, change only the `title`.
+{% /callout %}
 
 ### The scenes
 
@@ -65,7 +67,7 @@ Every part of the series uses the series' scene, unless a post sets its own `sce
 
 It's not required. It just keeps the repository tidy, with one folder per series and one file per part.
 
-```text title="biblioteca/"
+```text {% title="biblioteca/" %}
 biblioteca/
 ├── series.yml
 └── pointers-by-hand/
@@ -76,14 +78,15 @@ biblioteca/
 
 The folder name doesn't matter to the site. Each post's URL comes from its file name: `/biblioteca/what-is-a-pointer`.
 
-> [!TIP] File names without numbers
-> Avoid `01-what-is-a-pointer.md`: the number becomes part of the URL and goes wrong if you reorder. The order comes from `part`, not from the name.
+{% callout type="tip" title="File names without numbers" %}
+Avoid `01-what-is-a-pointer.md`: the number becomes part of the URL and goes wrong if you reorder. The order comes from `part`, not from the name.
+{% /callout %}
 
 ## 3. Link each post to the series
 
 In each part's frontmatter, state the series and the position:
 
-```yaml title="pointers-by-hand/what-is-a-pointer.md"
+```yaml {% title="pointers-by-hand/what-is-a-pointer.md" %}
 ---
 title: What is a pointer
 description: Addresses, the & operator and the * operator.
@@ -96,7 +99,7 @@ date: 2026-11-20
 ---
 ```
 
-```yaml title="pointers-by-hand/pointer-arithmetic.md"
+```yaml {% title="pointers-by-hand/pointer-arithmetic.md" %}
 ---
 title: Pointer arithmetic
 kind: tutorial
@@ -108,7 +111,7 @@ date: 2026-11-27
 ---
 ```
 
-```yaml title="pointers-by-hand/generic-linked-list.md"
+```yaml {% title="pointers-by-hand/generic-linked-list.md" %}
 ---
 title: Generic linked list
 kind: tutorial
@@ -150,8 +153,9 @@ You can publish before the whole series is done:
 
 Readers only see the parts already published: with one part live, the series shows "part 1 of 1" and grows as the others come out. A series with no published part doesn't appear in the index.
 
-> [!IMPORTANT]
-> Drafts and scheduled posts never go into the RSS feed. Each part enters the feed on the day it's published.
+{% callout type="important" %}
+Drafts and scheduled posts never go into the RSS feed. Each part enters the feed on the day it's published.
+{% /callout %}
 
 ## 6. Changes after publishing
 
