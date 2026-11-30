@@ -5,7 +5,7 @@ import type { AndarView } from "./andares";
 
 // A dificuldade não decide o andar: todo desafio da fixture tem dificuldade 1.
 const ch = (slug: string, floor: number, kind: "stdio" | "shader" = "stdio") => ({ slug, title: slug, difficulty: 1, floor, kind, categoryId: "c", categoryName: "C" });
-const andares = (n: number): AndarView[] => Array.from({ length: n }, (_, i) => ({ n: i + 1, nome: `Andar ${i + 1}`, imagem: `/andares/${i + 1}.jpg`, foco: "center" }));
+const andares = (n: number): AndarView[] => Array.from({ length: n }, (_, i) => ({ n: i + 1, nome: `Andar ${i + 1}`, imagem: `/andares/${i + 1}.jpg`, foco: "center", emObras: false }));
 const data: TowerData = {
   challenges: [
     ch("a1", 1), ch("b1", 1), ch("s1", 1, "shader"),
@@ -85,4 +85,28 @@ test("o topo é o último andar cadastrado", () => {
   const f = floors(data, {});
   assert.equal(f.length, floorCount(data));
   assert.equal(f[f.length - 1].missingForNext, 0);
+});
+
+test("andar em obras não abre, mesmo com desafios, e tranca os de cima", () => {
+  const obras: TowerData = { ...data, andares: data.andares.map((a) => (a.n === 2 ? { ...a, emObras: true } : a)) };
+  const p = { a1: "solved", b1: "solved", s1: "solved" } as const; // andar 1 completo
+  const f = floors(obras, p);
+  assert.equal(f[1].open, false, "andar 2 em obras");
+  assert.equal(f[1].obras, true);
+  assert.equal(f[2].open, false, "andar 3 depende do 2");
+  assert.equal(currentFloor(obras, p), 1);
+  assert.ok(!isOpen(obras, p, "a2"));
+  assert.equal(lockInfo(obras, p, "a2")?.floor, 2);
+});
+
+test("andar em obras fecha até a trilha e o desafio do dia, mas não o já resolvido", () => {
+  const obras: TowerData = { ...data, daily: "a3", andares: data.andares.map((a) => (a.n === 3 ? { ...a, emObras: true } : a)) };
+  assert.ok(!isOpen(obras, { a1: "solved" }, "a3"), "a3 é próximo passo da trilha e desafio do dia, mas o andar está em obras");
+  assert.ok(isOpen(obras, { a3: "solved" }, "a3"), "o que já foi resolvido continua acessível");
+  assert.equal(nextStep(obras, { a1: "solved" })?.slug !== "a3", true);
+});
+
+test("andar vazio continua em obras sem precisar da flag", () => {
+  assert.equal(floors(data, {})[4].obras, true, "andar 5 da fixture não tem desafios");
+  assert.equal(floors(data, {})[0].obras, false);
 });

@@ -12,6 +12,8 @@ export interface Andar {
   imagem: string;
   /** que parte da imagem mostrar quando ela é cortada (background-position) */
   foco: string;
+  /** em obras: não abre, mesmo com desafios, e tranca os andares de cima */
+  emObras: boolean;
   en: { nome: string } | null;
 }
 
@@ -21,6 +23,7 @@ export interface AndarView {
   nome: string;
   imagem: string;
   foco: string;
+  emObras: boolean;
 }
 
 export class AndarError extends Error {}
@@ -43,8 +46,12 @@ export function parseAndares(files: { file: string; raw: string }[]): Andar[] {
       if (typeof d.en.nome !== "string" || !d.en.nome.trim()) throw new AndarError(`${where}: 'en' precisa de 'nome'`);
       en = { nome: d.en.nome.trim() };
     }
+    if (d.emObras !== undefined && d.emObras !== null && typeof d.emObras !== "boolean") {
+      throw new AndarError(`${where}: 'emObras' deve ser true ou false`);
+    }
+    const emObras = d.emObras === true;
     const foco = typeof d.foco === "string" && d.foco.trim() ? d.foco.trim() : "center";
-    return { where, ordem: d.ordem as number, andar: { n: 0, slug, nome: d.nome.trim(), imagem: d.imagem, foco, en } };
+    return { where, ordem: d.ordem as number, andar: { n: 0, slug, nome: d.nome.trim(), imagem: d.imagem, foco, emObras, en } };
   });
   parsed.sort((a, b) => a.ordem - b.ordem || a.where.localeCompare(b.where));
   return parsed.map((p, i) => {
@@ -57,7 +64,7 @@ export function parseAndares(files: { file: string; raw: string }[]): Andar[] {
 }
 
 export function viewAndares(andares: Andar[], locale: Locale): AndarView[] {
-  return andares.map((a) => ({ n: a.n, nome: locale === "en" && a.en ? a.en.nome : a.nome, imagem: a.imagem, foco: a.foco }));
+  return andares.map((a) => ({ n: a.n, nome: locale === "en" && a.en ? a.en.nome : a.nome, imagem: a.imagem, foco: a.foco, emObras: a.emObras }));
 }
 
 /** Estilo inline do cenário de um andar, para faixas e fundos. */
@@ -70,4 +77,9 @@ export function pickScene(key: string, total: number): number {
   let h = 0;
   for (const ch of key) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   return (h % total) + 1;
+}
+
+/** Números dos andares marcados em obras (o sorteio do desafio do dia pula esses). */
+export function andaresEmObras(andares: Pick<Andar, "n" | "emObras">[]): number[] {
+  return andares.filter((a) => a.emObras).map((a) => a.n);
 }

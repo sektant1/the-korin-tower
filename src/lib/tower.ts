@@ -2,7 +2,9 @@
 //
 //   - Os andares vêm do Registro de Andares (conteudo/andares); cada desafio diz o seu
 //     (`floor`), independente da dificuldade. Um andar sem desafios está em obras: não
-//     abre o de cima nem conta como alcançado.
+//     abre o de cima nem conta como alcançado. Andar marcado `emObras` no Registro também
+//     não abre (mesmo com desafios), e seus desafios ficam fechados até para trilha e
+//     desafio do dia; só o que o jogador já resolveu continua acessível.
 //   - O andar 1 está sempre aberto. O andar N+1 abre quando você resolve NEED_PER_FLOOR desafios
 //     com testes do andar N (ou todos, se o andar tem menos que isso).
 //   - Trilhas são escadas: o próximo passo de uma trilha em andamento abre mesmo
@@ -54,8 +56,10 @@ export interface FloorStatus {
   scored: number;
   /** resolvidos entre os com testes */
   solved: number;
-  /** quantos ainda faltam resolver aqui para abrir o andar de cima (0 = já abriu ou é o topo) */
+  /** quantos ainda faltam resolver aqui para abrir o andar de cima (0 = já abriu, é o topo ou está em obras) */
   missingForNext: number;
+  /** em obras: marcado no Registro (`emObras`) ou ainda sem desafios */
+  obras: boolean;
 }
 
 export const floorOf = (c: Pick<TowerChallenge, "floor">) => c.floor;
@@ -80,8 +84,17 @@ export function floors(data: TowerData, progress: ProgressMap): FloorStatus[] {
     const scored = here.filter(isScored);
     const done = scored.filter((c) => solved(progress, c.slug)).length;
     const need = needOn(data, n);
-    out.push({ n, open, total: here.length, scored: scored.length, solved: done, missingForNext: n === top ? 0 : Math.max(0, need - done) });
-    open = open && scored.length > 0 && done >= need;
+    const marked = data.andares[n - 1]?.emObras === true;
+    out.push({
+      n,
+      open: open && !marked,
+      total: here.length,
+      scored: scored.length,
+      solved: done,
+      missingForNext: n === top || marked ? 0 : Math.max(0, need - done),
+      obras: marked || here.length === 0,
+    });
+    open = open && !marked && scored.length > 0 && done >= need;
   }
   return out;
 }
@@ -108,6 +121,7 @@ export function isOpen(data: TowerData, progress: ProgressMap, slug: string): bo
   const c = data.challenges.find((x) => x.slug === slug);
   if (!c) return true; // desafio fora do manifesto (ex.: criado agora no admin): não trava ninguém
   if (progress[slug]) return true; // já resolvido ou desistiu: sempre dá para voltar
+  if (data.andares[floorOf(c) - 1]?.emObras) return false; // em obras: nem trilha nem desafio do dia abrem
   if (slug === data.daily) return true;
   const f = floors(data, progress)[floorOf(c) - 1];
   if (f.open) return true;
@@ -175,13 +189,13 @@ export function nextStep(data: TowerData, progress: ProgressMap, opts: { trackId
   };
   if (opts.trackId) {
     const s = trackNextStep(data, progress, opts.trackId, opts.after);
-    if (s) return { slug: s, trackId: opts.trackId, reason: "track" };
+    if (s && isOpen(data, progress, s)) return { slug: s, trackId: opts.trackId, reason: "track" };
   }
   // Trilha começada e não terminada: continua ela.
   for (const t of data.tracks) {
     const started = t.steps.some((s) => solved(progress, s));
     const s = started ? trackNextStep(data, progress, t.id) : null;
-    if (s && pendingScored(s)) return { slug: s, trackId: t.id, reason: "track" };
+    if (s && pendingScored(s) && isOpen(data, progress, s)) return { slug: s, trackId: t.id, reason: "track" };
   }
   const fs = floors(data, progress);
   const top = fs.filter((f) => f.open).length;

@@ -2,5 +2,6 @@ nome: Torre de Karin
 ordem: 3
 imagem: /andares/3-torre-de-karin.jpg
 foco: center 38%
+emObras: false
 en:
   nome: Korin Tower

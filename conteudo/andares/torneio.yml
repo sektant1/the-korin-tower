@@ -2,5 +2,6 @@ nome: Torneio de Artes Marciais
 ordem: 2
 imagem: /andares/2-torneio.jpg
 foco: center 55%
+emObras: false
 en:
   nome: World Martial Arts Tournament

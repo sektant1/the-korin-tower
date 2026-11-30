@@ -2,5 +2,6 @@ nome: Templo de Kami
 ordem: 4
 imagem: /andares/4-templo-de-kami.jpg
 foco: center 15%
+emObras: false
 en:
   nome: Kami's Lookout

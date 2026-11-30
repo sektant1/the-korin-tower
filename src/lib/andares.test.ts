@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { andarScene, parseAndares, pickScene, viewAndares } from "./andares";
+import { andarScene, andaresEmObras, parseAndares, pickScene, viewAndares } from "./andares";
 import { loadAndares } from "./andares-load";
 
 const yml = (file: string, raw: string) => ({ file, raw });
@@ -82,4 +82,17 @@ test("loadAndares lê o repositório real", async () => {
   const all = await loadAndares(process.cwd());
   assert.equal(all.length, 8);
   assert.equal(all[0].nome, "Kame House");
+});
+
+test("emObras é opcional, padrão false, e precisa ser booleano", () => {
+  const [a, b] = parseAndares([yml("a.yml", andar(1)), yml("b.yml", andar(2, "emObras: true\n"))]);
+  assert.equal(a.emObras, false);
+  assert.equal(b.emObras, true);
+  assert.equal(viewAndares([a, b], "pt")[1].emObras, true);
+  assert.throws(() => parseAndares([yml("a.yml", andar(1, "emObras: sim\n"))]), /conteudo\/andares\/a\.yml.*emObras/);
+});
+
+test("andaresEmObras lista os números marcados", () => {
+  const all = parseAndares([yml("a.yml", andar(1)), yml("b.yml", andar(2, "emObras: true\n")), yml("c.yml", andar(3, "emObras: true\n"))]);
+  assert.deepEqual(andaresEmObras(all), [2, 3]);
 });

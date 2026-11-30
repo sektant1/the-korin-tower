@@ -140,3 +140,12 @@
 - [ ] **Step 4:** `npm run check` → PASS; `grep -rn "FLOOR_NAMES\|FLOOR_IMAGES\|floorScene\|floorNames\|SCENES\b\|\bFLOORS\b" src` sem resultado.
 - [ ] **Step 5: Verificação no app.** `npm run dev:db`. Na home, o mapa mostra 8 andares com nomes e imagens; `/desafios` lista os andares; com o idioma em inglês, os nomes vêm de `en.nome`. Teste de fumaça: criar `conteudo/andares/teste.yml` com `ordem: 9` e uma imagem existente, recarregar e ver o 9º andar "em obras"; depois apagar o arquivo.
 - [ ] **Step 6: Commit** dos arquivos desta task.
+
+### Task 3b (pedido do usuário durante a execução): andar `emObras`
+
+- `conteudo/andares/*.yml` aceita `emObras: true|false` (padrão `false`; outro valor é erro).
+- `Andar`/`AndarView.emObras`; `FloorStatus.obras` = marcado ou sem desafios.
+- Andar em obras: não abre (mesmo com desafios), tranca os de cima, `missingForNext = 0`; seus desafios ficam fechados até para trilha e desafio do dia (o já resolvido continua acessível); `nextStep` não aponta para eles.
+- O sorteio do desafio do dia pula andares em obras (`andaresEmObras` + `floor: { notIn }` em `src/lib/daily.ts`).
+- Testes: `src/lib/andares.test.ts` (parse, `andaresEmObras`) e `src/lib/tower.test.ts` (3 testes de obras).
+- Task 4 usa `FloorStatus.obras` no lugar de `f.total === 0` para a aparência "em obras".

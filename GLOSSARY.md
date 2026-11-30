@@ -11,6 +11,10 @@ A progressão inteira do jogador, vista como uma subida de andares.
 Um degrau da Torre, com nome e cenário próprios. Abre quando o andar de baixo tem resolvidos suficientes.
 _Avoid_: nível, level, fase
 
+**Em obras**:
+Estado de um andar que ainda não pode ser escalado: marcado assim no Registro de Andares, ou ainda sem desafios. Não abre e tranca os andares de cima.
+_Avoid_: disabled, under construction, desativado
+
 **Dificuldade**:
 O peso de um desafio (1 a 5) que define quantos pontos ele vale. Independe do andar onde o desafio está.
 _Avoid_: andar (como sinônimo), level
@@ -30,6 +34,9 @@ _Avoid_: detonado (nome antigo da página)
 Um desafio sorteado por dia, sempre aberto e com bônus de pontos.
 
 ## Conteúdo
+
+**Registro de Andares**:
+A lista ordenada dos andares da Torre, com nome, cenário e estado (em obras ou não). Define quantos andares existem.
 
 **Catálogo**:
 Todo o conteúdo editorial versionado no repositório (andares, categorias, trilhas, desafios, posts, séries, mural, fatos), lido e validado como um conjunto.

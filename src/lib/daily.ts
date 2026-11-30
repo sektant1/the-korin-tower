@@ -2,6 +2,8 @@ import "server-only";
 import { cache } from "react";
 import { prisma } from "@/lib/db";
 import { siteDay } from "@/lib/dates";
+import { andaresEmObras } from "@/lib/andares";
+import { getAndares } from "@/lib/andares-server";
 import { challengeTr, getLocale, localizeChallenge } from "@/i18n/server";
 
 // Desafio do dia (Fase 5). Sorteado na primeira visita de cada dia e gravado, para não mudar
@@ -28,7 +30,9 @@ export const getDaily = cache(async (): Promise<Daily | null> => {
   if (!row) {
     // Só desafios com testes: os de navegador (shader, canvas) não têm "resolvido" automático.
     const recent = await prisma.dailyChallenge.findMany({ orderBy: { day: "desc" }, take: NO_REPEAT_DAYS, select: { challengeId: true } });
-    const all = await prisma.challenge.findMany({ where: { kind: "stdio" }, select: { id: true } });
+    // Desafios de andar em obras estão fechados: não podem ser o desafio do dia.
+    const obras = andaresEmObras(await getAndares());
+    const all = await prisma.challenge.findMany({ where: { kind: "stdio", floor: { notIn: obras } }, select: { id: true } });
     if (!all.length) return null;
     const skip = new Set(recent.map((r) => r.challengeId));
     const fresh = all.filter((c) => !skip.has(c.id));
