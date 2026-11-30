@@ -1,8 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { currentFloor, floors, isOpen, lockInfo, nextStep, tracksDone, type TowerData } from "./tower";
+import { currentFloor, floorCount, floors, isOpen, lockInfo, nextStep, tracksDone, type TowerData } from "./tower";
+import type { AndarView } from "./andares";
 
-const ch = (slug: string, difficulty: number, kind: "stdio" | "shader" = "stdio") => ({ slug, title: slug, difficulty, kind, categoryId: "c", categoryName: "C" });
+// A dificuldade não decide o andar: todo desafio da fixture tem dificuldade 1.
+const ch = (slug: string, floor: number, kind: "stdio" | "shader" = "stdio") => ({ slug, title: slug, difficulty: 1, floor, kind, categoryId: "c", categoryName: "C" });
+const andares = (n: number): AndarView[] => Array.from({ length: n }, (_, i) => ({ n: i + 1, nome: `Andar ${i + 1}`, imagem: `/andares/${i + 1}.jpg`, foco: "center" }));
 const data: TowerData = {
   challenges: [
     ch("a1", 1), ch("b1", 1), ch("s1", 1, "shader"),
@@ -12,6 +15,7 @@ const data: TowerData = {
   ],
   tracks: [{ id: "t", title: "T", steps: ["a1", "a3"] }],
   daily: "b3",
+  andares: andares(5),
 };
 
 test("andar 1 aberto, resto trancado; trilha e desafio do dia abrem exceções", () => {
@@ -62,8 +66,23 @@ test("esferas: uma por trilha concluída", () => {
 test("trilhas desligadas: jogador novo só tem o andar 1", () => {
   const off: TowerData = { ...data, tracks: [], daily: null };
   for (const c of off.challenges) {
-    assert.equal(isOpen(off, {}, c.slug), c.difficulty === 1, c.slug);
+    assert.equal(isOpen(off, {}, c.slug), c.floor === 1, c.slug);
   }
   assert.ok(!isOpen(off, { a1: "solved" }, "a3"), "sem trilha, a3 não vira escada");
   assert.equal(tracksDone(off, {}), 0);
+});
+
+test("desafio de dificuldade 1 no andar 6 fica no andar 6", () => {
+  const seis: TowerData = { ...data, andares: andares(6), challenges: [...data.challenges, ch("z6", 6)] };
+  assert.equal(floorCount(seis), 6);
+  const f = floors(seis, {});
+  assert.equal(f.length, 6);
+  assert.equal(f[5].total, 1);
+  assert.equal(f[0].total, 3, "z6 não conta no andar 1 só por ter dificuldade 1");
+});
+
+test("o topo é o último andar cadastrado", () => {
+  const f = floors(data, {});
+  assert.equal(f.length, floorCount(data));
+  assert.equal(f[f.length - 1].missingForNext, 0);
 });

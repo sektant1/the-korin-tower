@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import { andarScene, parseAndares, pickScene, viewAndares } from "./andares";
+import { loadAndares } from "./andares-load";
 
 const yml = (file: string, raw: string) => ({ file, raw });
 const andar = (ordem: number, extra = "") => `nome: Andar ${ordem}\nordem: ${ordem}\nimagem: /andares/${ordem}.jpg\n${extra}`;
@@ -65,4 +69,17 @@ test("pickScene é estável e fica em 1..total", () => {
   let h = 0;
   for (const ch of "bastidores") h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   assert.equal(pickScene("bastidores", 8), (h % 8) + 1);
+});
+
+test("loadAndares falha se a imagem não existe", async () => {
+  const root = mkdtempSync(path.join(tmpdir(), "andares-"));
+  mkdirSync(path.join(root, "conteudo", "andares"), { recursive: true });
+  writeFileSync(path.join(root, "conteudo", "andares", "x.yml"), "nome: X\nordem: 1\nimagem: /andares/x.jpg\n");
+  await assert.rejects(loadAndares(root), /public\/andares\/x\.jpg/);
+});
+
+test("loadAndares lê o repositório real", async () => {
+  const all = await loadAndares(process.cwd());
+  assert.equal(all.length, 8);
+  assert.equal(all[0].nome, "Kame House");
 });

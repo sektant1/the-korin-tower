@@ -1,7 +1,8 @@
 // A Torre: regras de progressão, puras e compartilhadas entre servidor e navegador.
 //
-//   - Cada andar é uma dificuldade (1 a 5). Os andares acima disso existem no mapa, mas
-//     estão em obras: um andar sem desafios não abre nem conta como alcançado.
+//   - Os andares vêm do Registro de Andares (conteudo/andares); cada desafio diz o seu
+//     (`floor`), independente da dificuldade. Um andar sem desafios está em obras: não
+//     abre o de cima nem conta como alcançado.
 //   - O andar 1 está sempre aberto. O andar N+1 abre quando você resolve NEED_PER_FLOOR desafios
 //     com testes do andar N (ou todos, se o andar tem menos que isso).
 //   - Trilhas são escadas: o próximo passo de uma trilha em andamento abre mesmo
@@ -12,7 +13,8 @@
 //
 // O progresso vem da conta (logado) ou do localStorage (convidado): o formato é o mesmo.
 
-export const FLOORS = 8;
+import type { AndarView } from "./andares";
+
 export const NEED_PER_FLOOR = 5;
 
 export type ProgressMap = Record<string, "solved" | "gaveup" | undefined>;
@@ -21,6 +23,8 @@ export interface TowerChallenge {
   slug: string;
   title: string;
   difficulty: number;
+  /** andar do Registro (1..N) */
+  floor: number;
   kind: "stdio" | "shader" | "canvas";
   categoryId: string;
   categoryName: string;
@@ -37,6 +41,8 @@ export interface TowerData {
   tracks: TowerTrack[];
   /** slug do desafio do dia, se houver */
   daily: string | null;
+  /** andares do Registro, já no idioma da página */
+  andares: AndarView[];
 }
 
 export interface FloorStatus {
@@ -52,44 +58,9 @@ export interface FloorStatus {
   missingForNext: number;
 }
 
-/** Cada andar é um lugar da subida: do mar até o mundo dos Kaioshin. Imagens em public/andares. */
-export const FLOOR_NAMES: Record<number, string> = {
-  1: "Kame House",
-  2: "Torneio de Artes Marciais",
-  3: "Torre de Karin",
-  4: "Templo de Kami",
-  5: "Planeta do Kaioh",
-  6: "Planeta Namek",
-  7: "Jogos de Cell",
-  8: "Reino dos Kaioshin",
-};
-export const FLOOR_IMAGES: Record<number, string> = {
-  1: "/andares/1-kame-house.jpg",
-  2: "/andares/2-torneio.jpg",
-  3: "/andares/3-torre-de-karin.jpg",
-  4: "/andares/4-templo-de-kami.jpg",
-  5: "/andares/5-planeta-do-kaioh.jpg",
-  6: "/andares/6-namek.jpg",
-  7: "/andares/7-jogos-de-cell.jpg",
-  8: "/andares/8-reino-dos-kaioshin.jpg",
-};
-/** Que parte da imagem mostrar quando ela é cortada (background-position). */
-const FLOOR_FOCUS: Record<number, string> = {
-  1: "center 60%",
-  2: "center 55%",
-  3: "center 38%",
-  4: "center 15%",
-  5: "center 45%",
-  6: "center 50%",
-  7: "center 45%",
-  8: "center 50%",
-};
-/** Estilo inline do cenário de um andar, para faixas e fundos. */
-export function floorScene(n: number): { backgroundImage: string; backgroundPosition: string } {
-  return { backgroundImage: `url(${FLOOR_IMAGES[n]})`, backgroundPosition: FLOOR_FOCUS[n] ?? "center" };
-}
-
-export const floorOf = (c: Pick<TowerChallenge, "difficulty">) => Math.min(FLOORS, Math.max(1, c.difficulty));
+export const floorOf = (c: Pick<TowerChallenge, "floor">) => c.floor;
+/** Quantos andares a Torre tem (o último é o topo). */
+export const floorCount = (data: Pick<TowerData, "andares">) => data.andares.length;
 // stdio pelos testes; shader e canvas pelos frames que o navegador captura. Todos pontuam.
 export const isScored = (c: Pick<TowerChallenge, "kind">) => c.kind === "stdio" || c.kind === "shader" || c.kind === "canvas";
 const solved = (p: ProgressMap, slug: string) => p[slug] === "solved";
@@ -103,12 +74,13 @@ function needOn(data: TowerData, n: number): number {
 export function floors(data: TowerData, progress: ProgressMap): FloorStatus[] {
   const out: FloorStatus[] = [];
   let open = true;
-  for (let n = 1; n <= FLOORS; n++) {
+  const top = floorCount(data);
+  for (let n = 1; n <= top; n++) {
     const here = data.challenges.filter((c) => floorOf(c) === n);
     const scored = here.filter(isScored);
     const done = scored.filter((c) => solved(progress, c.slug)).length;
     const need = needOn(data, n);
-    out.push({ n, open, total: here.length, scored: scored.length, solved: done, missingForNext: n === FLOORS ? 0 : Math.max(0, need - done) });
+    out.push({ n, open, total: here.length, scored: scored.length, solved: done, missingForNext: n === top ? 0 : Math.max(0, need - done) });
     open = open && scored.length > 0 && done >= need;
   }
   return out;

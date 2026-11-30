@@ -2,6 +2,7 @@
 // Este módulo só valida e descreve (puro, sem disco, seguro no navegador); quem lê os
 // arquivos é andares-load.ts. O número do andar é a posição pela `ordem` (1..N).
 import YAML from "yaml";
+import type { Locale } from "../i18n/config";
 
 export interface Andar {
   n: number;
@@ -55,7 +56,7 @@ export function parseAndares(files: { file: string; raw: string }[]): Andar[] {
   });
 }
 
-export function viewAndares(andares: Andar[], locale: "pt" | "en"): AndarView[] {
+export function viewAndares(andares: Andar[], locale: Locale): AndarView[] {
   return andares.map((a) => ({ n: a.n, nome: locale === "en" && a.en ? a.en.nome : a.nome, imagem: a.imagem, foco: a.foco }));
 }
 
