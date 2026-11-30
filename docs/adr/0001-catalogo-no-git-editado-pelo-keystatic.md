@@ -1,0 +1,3 @@
+# Catálogo no Git, editado pelo Keystatic em modo local
+
+O conteúdo do site (andares, categorias, trilhas, desafios, posts, mural, fatos) fica em arquivos YAML/Markdown no repositório, e o Keystatic (`storage: local`, só em `npm run dev`) é a interface de edição. Recusamos o Payload CMS: desafios são código (templates, soluções, testes) que precisam de diff, revisão e do `verify` no CI; o Payload traria um segundo ORM (Drizzle) ao lado do Prisma no mesmo Postgres e amarraria a versão do Next; e há um só autor, então permissões e rascunhos não pagam o custo. Pelo mesmo motivo, o editor de desafios do painel admin (que grava só no banco) sai. Templates, soluções e testes continuam editados como arquivos no editor, fora do Keystatic.
