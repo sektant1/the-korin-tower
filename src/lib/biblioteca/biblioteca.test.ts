@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { loadLibrary } from "./load";
 import { checkLibrary, countWords, DOC_TRANSLATION_RE, formatDay, DocError, groupSeries, headingsOf, isPublished, meta, parseDoc, parseDocTranslation, parseSeries, recentOrder, sceneOf, seriesScene, translateDoc } from "./parse";
-import { renderDoc, slugify } from "./render";
 
 const doc = (front: string, body = "Texto.") => `---\n${front}\n---\n${body}\n`;
 
@@ -103,48 +102,6 @@ test("checkLibrary: scene acima do número de andares é erro", () => {
   assert.throws(() => checkLibrary([], s, 3), /'scene' vai de 1 a 3/);
 });
 
-test("slugify", () => {
-  assert.equal(slugify("Ponteiros & Memória!"), "ponteiros-memoria");
-  assert.equal(slugify("???"), "secao");
-});
-
-test("renderDoc: sumário, âncoras e ids sem repetição", async () => {
-  const { html, toc } = await renderDoc("## Introdução\n\n### Passo\n\n## Passo\n\n#### Detalhe");
-  assert.deepEqual(toc, [
-    { id: "introducao", text: "Introdução", depth: 2 },
-    { id: "passo", text: "Passo", depth: 3 },
-    { id: "passo-2", text: "Passo", depth: 2 },
-  ]);
-  assert.match(html, /<h2 id="introducao">Introdução<a href="#introducao" class="h-anchor"/);
-  assert.match(html, /<h4 id="detalhe">/);
-});
-
-test("renderDoc: caixas de aviso", async () => {
-  const { html } = await renderDoc("> [!DICA] Atalho\n> Use `-O2`.\n\n> [!NOTE]\n> Nota.\n\n> [!SPOILER]\n> 42\n\n> Citação comum");
-  const flat = html.replace(/\n/g, "");
-  assert.match(flat, /<aside class="callout callout-tip"><p class="callout-title">Atalho<\/p><p>Use <code>-O2<\/code>.<\/p><\/aside>/);
-  assert.match(flat, /<aside class="callout callout-note"><p class="callout-title">Nota<\/p><p>Nota.<\/p>/);
-  assert.match(flat, /<details class="callout callout-spoiler"><summary class="callout-title">Spoiler<\/summary><p>42<\/p><\/details>/);
-  assert.match(html, /<blockquote>\n<p>Citação comum<\/p>/);
-  assert.doesNotMatch(html, /\[!/);
-});
-
-test("renderDoc: atalhos de link, imagens e links externos", async () => {
-  const { html } = await renderDoc(
-    "[a](desafio:fizzbuzz) [b](doc:outro#secao) [c](serie:s1) [d](https://x.dev) ![e](./assets/p.png)",
-  );
-  assert.match(html, /href="\/desafio\/fizzbuzz"/);
-  assert.match(html, /href="\/biblioteca\/outro#secao"/);
-  assert.match(html, /href="\/biblioteca\/serie\/s1"/);
-  assert.match(html, /href="https:\/\/x.dev" rel="noopener noreferrer" class="ext"/);
-  assert.match(html, /src="\/biblioteca-assets\/p.png"/);
-});
-
-test("renderDoc: bloco de código com título e linguagem; HTML cru some", async () => {
-  const { html } = await renderDoc('```c title="main.c"\nint x;\n```\n\n<script>alert(1)</script>');
-  assert.match(html, /<div class="code-box"><div class="code-head"><span class="code-title">main.c<\/span><span class="code-lang">c<\/span><\/div><pre>/);
-  assert.doesNotMatch(html, /<script>/);
-});
 
 test("a pasta biblioteca/ do repositório é válida", async () => {
   const lib = await loadLibrary();

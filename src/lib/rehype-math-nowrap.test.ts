@@ -2,16 +2,10 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { test } from "node:test";
-import rehypeKatex from "rehype-katex";
-import rehypeStringify from "rehype-stringify";
-import remarkMath from "remark-math";
-import remarkParse from "remark-parse";
-import remarkRehype from "remark-rehype";
-import { unified } from "unified";
-import rehypeMathNowrap from "./rehype-math-nowrap";
+import { renderConteudo } from "./render";
 
-const render = async (md: string) =>
-  String(await unified().use(remarkParse).use(remarkMath).use(remarkRehype).use(rehypeKatex).use(rehypeMathNowrap).use(rehypeStringify).process(md));
+// O plugin roda dentro do Render de Conteúdo (Markdoc → rehype-katex → nowrap).
+const render = async (md: string) => (await renderConteudo(md, { mode: { kind: "enunciado" } })).html;
 
 test("parênteses e pontuação ficam colados na fórmula", async () => {
   const html = await render("vetor ($-10^9 \\le a_i \\le 10^9$). Fim");

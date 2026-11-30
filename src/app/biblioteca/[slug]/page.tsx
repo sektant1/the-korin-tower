@@ -5,7 +5,7 @@ import { DocEnhancer, DocToc, KindBadge, ReadToggle, SeriesParts } from "@/compo
 import { Difficulty, Window } from "@/components/Retro";
 import { challengeCards, getDocPage } from "@/lib/biblioteca";
 import { formatDay } from "@/lib/biblioteca/kinds";
-import { renderDoc } from "@/lib/biblioteca/render";
+import { renderConteudo } from "@/lib/render";
 import { sceneOf } from "@/lib/biblioteca/parse";
 import { siteDay } from "@/lib/dates";
 import { andarScene } from "@/lib/andares";
@@ -34,7 +34,7 @@ export default async function DocPage({ params }: Params) {
   ]);
   if (!page) notFound();
   const { doc, series, index, prev, next, related } = page;
-  const [{ html, toc }, challenges] = await Promise.all([renderDoc(doc.body, locale), challengeCards(doc.challenges)]);
+  const [{ html, toc }, challenges] = await Promise.all([renderConteudo(doc.body, { mode: { kind: "post" }, locale }), challengeCards(doc.challenges)]);
   const scheduled = !doc.draft && doc.date > siteDay();
   const hasToc = toc.length >= 2;
   const andar = andares[sceneOf(doc, series, andares.length) - 1];

@@ -7,7 +7,7 @@ import { setDocRead, useReadDocs } from "@/lib/client/store";
 import { useLocale, useTranslations } from "next-intl";
 import { DOC_KINDS, formatDay, type DocKind } from "@/lib/biblioteca/kinds";
 import type { DocMeta } from "@/lib/biblioteca/parse";
-import type { TocEntry } from "@/lib/biblioteca/render";
+import type { TocEntry } from "@/lib/render";
 
 /* ---------- selos ---------- */
 

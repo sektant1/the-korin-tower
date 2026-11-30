@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth/session";
 import { getChallenge } from "@/lib/challenges";
-import { renderMarkdown } from "@/lib/markdown";
+import { renderConteudo } from "@/lib/render";
 import { recordHint } from "@/lib/progress";
 
 // Dicas saem uma por vez, para não estarem no HTML da página.
@@ -21,5 +21,5 @@ export async function POST(req: Request, ctx: { params: Promise<{ slug: string; 
   if (new URL(req.url).searchParams.get("format") === "md") {
     return NextResponse.json({ index: i, total: c.hints.length, markdown: c.hints[i] });
   }
-  return NextResponse.json({ index: i, total: c.hints.length, html: await renderMarkdown(c.hints[i]) });
+  return NextResponse.json({ index: i, total: c.hints.length, html: (await renderConteudo(c.hints[i], { mode: { kind: "enunciado" } })).html });
 }

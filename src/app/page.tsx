@@ -9,7 +9,7 @@ import { NEED_PER_FLOOR } from "@/lib/tower";
 import { TrackProgress } from "@/components/TrackProgress";
 import { latestChallenges } from "@/lib/challenges";
 import { getDaily } from "@/lib/daily";
-import { renderMarkdown } from "@/lib/markdown";
+import { renderConteudo } from "@/lib/render";
 import { listTracks } from "@/lib/tracks";
 import { FACTS, NEWS } from "@/lib/site-content";
 import { getLocale, getTranslations } from "next-intl/server";
@@ -24,9 +24,7 @@ export default async function Home() {
     getLocale(),
     getTranslations("home"),
   ]);
-  const fact = await renderMarkdown(
-    FACTS[Math.floor(Math.random() * FACTS.length)][locale],
-  );
+  const { html: fact } = await renderConteudo(FACTS[Math.floor(Math.random() * FACTS.length)][locale], { mode: { kind: "enunciado" }, locale });
 
   return (
     <>

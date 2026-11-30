@@ -16,7 +16,7 @@ import { getTranslations } from "next-intl/server";
 import { getChallenge } from "@/lib/challenges";
 import { getDaily } from "@/lib/daily";
 import { LANGUAGES, languageList } from "@/lib/languages";
-import { renderMarkdown } from "@/lib/markdown";
+import { renderConteudo } from "@/lib/render";
 import { getChallengeProgress } from "@/lib/progress";
 import { getRecords, type RecordRow } from "@/lib/records";
 import { DAILY_BONUS } from "@/lib/scoring";
@@ -75,8 +75,8 @@ export default async function ChallengePage({ params, searchParams }: Params) {
   const [user, t, tk, andares] = await Promise.all([getCurrentUser(), getTranslations("challenge"), getTranslations("docKinds"), getAndarViews()]);
   const [statement, notes, saved, comments, records, daily, track, reading] =
     await Promise.all([
-      renderMarkdown(c.statement, c.slug),
-      c.notes ? renderMarkdown(c.notes, c.slug) : null,
+      renderConteudo(c.statement, { mode: { kind: "enunciado", slug: c.slug } }).then((r) => r.html),
+      c.notes ? renderConteudo(c.notes, { mode: { kind: "enunciado", slug: c.slug } }).then((r) => r.html) : null,
       user ? getChallengeProgress(user.id, c.id) : null,
       listComments(user, c.id),
       c.kind === "stdio" ? getRecords(c.id) : null,
