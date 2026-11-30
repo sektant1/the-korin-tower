@@ -1,6 +1,7 @@
 ---
 title: "Bit Twiddling"
 difficulty: 2
+floor: 2
 tags: [bits, inteiros, uint64, hackers-delight]
 languages: [c, cpp, python]
 timeLimitMs: 1000

@@ -1,6 +1,7 @@
 ---
 title: "Counting Inversions"
 difficulty: 2
+floor: 2
 tags: [merge-sort, divisao-e-conquista, vetores]
 languages: [c, cpp, python]
 timeLimitMs: 1000

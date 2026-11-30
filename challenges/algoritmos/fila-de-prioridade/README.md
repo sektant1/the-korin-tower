@@ -1,6 +1,7 @@
 ---
 title: "Priority Queue"
 difficulty: 3
+floor: 3
 tags: [heap, estruturas-de-dados, arvore]
 languages: [c, cpp, python]
 timeLimitMs: 1000

@@ -1,6 +1,7 @@
 ---
 title: "Sphere Ray Tracer"
 difficulty: 3
+floor: 3
 tags: [ray-tracing, ppm, vetores, geometria]
 languages: [c, cpp, rust, python]
 checker:

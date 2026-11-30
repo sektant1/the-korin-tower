@@ -1,6 +1,7 @@
 ---
 title: "KMP"
 difficulty: 4
+floor: 4
 tags: [strings, kmp, automato]
 languages: [c, cpp, python]
 timeLimitMs: 1000

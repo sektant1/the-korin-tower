@@ -1,6 +1,7 @@
 ---
 title: "Binary Search"
 difficulty: 2
+floor: 2
 tags: [busca, vetores, logaritmo]
 languages: [c, cpp, python]
 timeLimitMs: 1000

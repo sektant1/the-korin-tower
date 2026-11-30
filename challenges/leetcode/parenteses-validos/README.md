@@ -1,6 +1,7 @@
 ---
 title: "Valid Parentheses"
 difficulty: 1
+floor: 1
 tags: [pilha, strings, leetcode]
 languages: [c, cpp, rust, python]
 timeLimitMs: 2000

@@ -1,6 +1,7 @@
 ---
 title: "Generic Linked List"
 difficulty: 3
+floor: 3
 tags: [templates, raii, ponteiros, regra-dos-tres]
 languages: [cpp]
 timeLimitMs: 2000

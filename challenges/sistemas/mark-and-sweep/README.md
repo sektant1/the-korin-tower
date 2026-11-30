@@ -1,6 +1,7 @@
 ---
 title: "Mark and Sweep"
 difficulty: 5
+floor: 5
 tags: [gc, grafos, memoria, dfs]
 languages: [c, cpp, python]
 timeLimitMs: 1000

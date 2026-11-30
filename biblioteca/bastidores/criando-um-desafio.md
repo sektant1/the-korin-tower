@@ -40,6 +40,7 @@ The top of the file is the configuration (YAML frontmatter). The rest is the sta
 ---
 title: Soma dos pares
 difficulty: 1
+floor: 1
 tags: [laços, entrada-e-saída]
 languages: [c, cpp, rust, python]
 timeLimitMs: 1000
@@ -75,7 +76,8 @@ Saída:
 | Field | What it is |
 |---|---|
 | `title` | the challenge's name |
-| `difficulty` | 1 to 5. It's the tower floor and is worth 100 × difficulty in points |
+| `difficulty` | 1 to 5. Worth 100 × difficulty in points |
+| `floor` | the tower floor, from 1 to the number of files in `conteudo/andares/`. Independent of difficulty |
 | `languages` | `c`, `cpp`, `rust`, `python`. Each needs a `template.<ext>` |
 | `timeLimitMs` | limit **per test**, calibrated in C (default 2000, maximum 5000). Python gets 3x |
 | `checker` | `exact` (default) or `{ type: ppm, tolerance: 2, maxBadRatio: 0.01 }` for images |
@@ -218,7 +220,7 @@ To add it to a track, append the slug to `steps` of an item in `challenges/track
 
 ## Checklist
 
-- [ ] `README.md` with `title`, `difficulty`, `languages` and a statement with an example
+- [ ] `README.md` with `title`, `difficulty`, `floor`, `languages` and a statement with an example
 - [ ] `README.en.md` with `title`, the same number of `hints` and the translated statement
 - [ ] a minimal `template.<ext>` for each language
 - [ ] `solution.<ext>` in at least one language (ideally all of them)

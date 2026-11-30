@@ -1,6 +1,7 @@
 ---
 title: "Caesar Cipher"
 difficulty: 1
+floor: 1
 tags: [iniciante, strings, ascii]
 languages: [c, cpp, python]
 timeLimitMs: 1000

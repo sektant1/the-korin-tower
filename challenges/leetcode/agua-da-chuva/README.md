@@ -1,6 +1,7 @@
 ---
 title: "Trapping Rain Water"
 difficulty: 3
+floor: 3
 tags: [dois-ponteiros, vetor, prefixos, leetcode]
 languages: [c, cpp, rust, python]
 timeLimitMs: 2000

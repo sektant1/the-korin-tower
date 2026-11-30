@@ -1,6 +1,7 @@
 ---
 title: "First-Fit Allocator"
 difficulty: 4
+floor: 4
 tags: [malloc, free-list, memoria, ponteiros, coalescencia]
 languages: [c]
 timeLimitMs: 2000

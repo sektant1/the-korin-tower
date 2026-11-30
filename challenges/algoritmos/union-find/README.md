@@ -1,6 +1,7 @@
 ---
 title: "Union-Find"
 difficulty: 3
+floor: 3
 tags: [grafos, union-find, estruturas-de-dados]
 languages: [c, cpp, python]
 timeLimitMs: 1000

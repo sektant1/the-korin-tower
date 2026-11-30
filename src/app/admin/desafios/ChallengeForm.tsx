@@ -4,7 +4,15 @@ import type { ChallengeInput } from "@/lib/admin-challenges";
 import { LANGUAGE_IDS, LANGUAGES, type LanguageId } from "@/lib/languages";
 import { saveChallenge } from "../actions";
 
-export function ChallengeForm({ initial, categories }: { initial: ChallengeInput; categories: { id: string; name: string }[] }) {
+export function ChallengeForm({
+  initial,
+  categories,
+  andares,
+}: {
+  initial: ChallengeInput;
+  categories: { id: string; name: string }[];
+  andares: { n: number; nome: string }[];
+}) {
   const [v, setV] = useState(initial);
   const [state, dispatch, pending] = useActionState(saveChallenge, undefined);
   const set = <K extends keyof ChallengeInput>(k: K, value: ChallengeInput[K]) => setV((s) => ({ ...s, [k]: value }));
@@ -47,6 +55,16 @@ export function ChallengeForm({ initial, categories }: { initial: ChallengeInput
             {categories.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Andar{" "}
+          <select className="select98" value={v.floor} onChange={(e) => set("floor", Number(e.target.value))}>
+            {andares.map((a) => (
+              <option key={a.n} value={a.n}>
+                {a.n}. {a.nome}
               </option>
             ))}
           </select>

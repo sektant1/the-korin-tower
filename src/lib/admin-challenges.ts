@@ -8,6 +8,8 @@ export interface ChallengeInput {
   title: string;
   category: string;
   difficulty: number;
+  /** andar da Torre (1..N do Registro de Andares) */
+  floor: number;
   kind: ChallengeKind;
   languages: LanguageId[];
   tags: string; // separadas por vírgula

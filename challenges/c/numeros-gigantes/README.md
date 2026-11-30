@@ -1,6 +1,7 @@
 ---
 title: "BigInt"
 difficulty: 3
+floor: 3
 tags: [bigint, strings, aritmetica, arrays]
 languages: [c, cpp, python]
 timeLimitMs: 2000

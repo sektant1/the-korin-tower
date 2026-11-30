@@ -1,6 +1,7 @@
 ---
 title: "LRU Cache"
 difficulty: 3
+floor: 3
 tags: [stl, hash, lista-ligada, cache, iteradores]
 languages: [cpp]
 timeLimitMs: 2000

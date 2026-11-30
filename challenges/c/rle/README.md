@@ -1,6 +1,7 @@
 ---
 title: "Run-Length Encoding"
 difficulty: 2
+floor: 2
 tags: [strings, compressao, bytes]
 languages: [c, cpp, python]
 timeLimitMs: 1000

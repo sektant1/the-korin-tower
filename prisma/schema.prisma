@@ -27,7 +27,8 @@ model Challenge {
   categoryId    String
   category      Category               @relation(fields: [categoryId], references: [id])
   tags          Json // string[]
-  difficulty    Int // 1..5
+  difficulty    Int // 1..5 (pontos)
+  floor         Int                    @default(1) // andar do Registro (conteudo/andares)
   kind          String // "stdio" (shader e canvas foram para arquivo/)
   checker       Json // { type: "exact" } | { type: "ppm", tolerance, maxBadRatio }
   statement     String // Markdown

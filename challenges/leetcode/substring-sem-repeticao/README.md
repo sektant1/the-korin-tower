@@ -1,6 +1,7 @@
 ---
 title: "Longest Substring Without Repeating Characters"
 difficulty: 2
+floor: 2
 tags: [janela-deslizante, strings, dois-ponteiros, leetcode]
 languages: [c, cpp, rust, python]
 timeLimitMs: 2000

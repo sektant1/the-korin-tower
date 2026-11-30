@@ -1,6 +1,7 @@
 ---
 title: "Median of Two Sorted Arrays"
 difficulty: 4
+floor: 4
 tags: [busca-binaria, dois-ponteiros, leetcode]
 languages: [c, cpp, rust, python]
 timeLimitMs: 2000

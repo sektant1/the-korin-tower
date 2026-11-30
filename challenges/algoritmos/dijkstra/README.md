@@ -1,6 +1,7 @@
 ---
 title: "Dijkstra"
 difficulty: 3
+floor: 3
 tags: [grafos, heap, fila-de-prioridade, menor-caminho]
 languages: [cpp, c, python]
 timeLimitMs: 2000

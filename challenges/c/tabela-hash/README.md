@@ -1,6 +1,7 @@
 ---
 title: "Hash Table"
 difficulty: 3
+floor: 3
 tags: [hash, malloc, structs, estruturas-de-dados]
 languages: [c]
 timeLimitMs: 2000

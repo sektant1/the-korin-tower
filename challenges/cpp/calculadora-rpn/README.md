@@ -1,6 +1,7 @@
 ---
 title: "RPN Calculator"
 difficulty: 2
+floor: 2
 tags: [pilha, parsing, strings, stl]
 languages: [cpp, c, python]
 timeLimitMs: 1000

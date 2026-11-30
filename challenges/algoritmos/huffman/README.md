@@ -1,6 +1,7 @@
 ---
 title: "Huffman Coding"
 difficulty: 5
+floor: 5
 tags: [compressao, heap, arvore, guloso]
 languages: [c, cpp, python]
 timeLimitMs: 1000

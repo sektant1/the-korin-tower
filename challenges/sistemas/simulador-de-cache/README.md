@@ -1,6 +1,7 @@
 ---
 title: "Cache Simulator"
 difficulty: 5
+floor: 5
 tags: [arquitetura, cache, lru, bits]
 languages: [c, cpp, python]
 timeLimitMs: 1000

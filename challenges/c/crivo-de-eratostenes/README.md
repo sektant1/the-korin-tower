@@ -1,6 +1,7 @@
 ---
 title: "Sieve of Eratosthenes"
 difficulty: 1
+floor: 1
 tags: [iniciante, vetores, primos, loops]
 languages: [c, cpp, python]
 timeLimitMs: 1000

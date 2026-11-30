@@ -1,6 +1,7 @@
 ---
 title: "Base Conversion"
 difficulty: 1
+floor: 1
 tags: [iniciante, bases, aritmetica, strings]
 languages: [c, cpp, python]
 timeLimitMs: 1000

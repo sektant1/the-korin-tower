@@ -1,6 +1,7 @@
 ---
 title: "Vec<T>"
 difficulty: 4
+floor: 4
 tags: [unsafe, alocação, genéricos, drop]
 languages: [rust]
 timeLimitMs: 3000

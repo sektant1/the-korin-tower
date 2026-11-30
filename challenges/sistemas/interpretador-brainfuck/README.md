@@ -1,6 +1,7 @@
 ---
 title: "Brainfuck Interpreter"
 difficulty: 5
+floor: 5
 tags: [interpretador, turing, bytes, fita]
 languages: [c, cpp, python]
 timeLimitMs: 2000

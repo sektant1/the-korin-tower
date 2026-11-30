@@ -7,6 +7,7 @@ import { createInvite } from "@/lib/auth/invites";
 import { requireAdmin } from "@/lib/auth/session";
 import { ChallengeError, parseMeta } from "@/lib/challenge-loader";
 import { prisma } from "@/lib/db";
+import { getAndares } from "@/lib/andares-server";
 import { LANGUAGES } from "@/lib/languages";
 
 export async function createInviteAction(form: FormData) {
@@ -40,13 +41,14 @@ export async function deleteUser(userId: string, form: FormData) {
 
 const MAX_TEXT = 512 * 1024;
 
-function check(input: ChallengeInput, categories: Set<string>) {
+function check(input: ChallengeInput, ctx: { categories: Set<string>; floors: number }) {
   const meta = parseMeta(
     {
       slug: input.slug.trim(),
       title: input.title,
       category: input.category,
       difficulty: input.difficulty,
+      floor: input.floor,
       kind: input.kind,
       languages: input.languages,
       tags: input.tags.split(",").map((t) => t.trim()).filter(Boolean),
@@ -57,7 +59,7 @@ function check(input: ChallengeInput, categories: Set<string>) {
       hints: input.hints.map((h) => h.trim()).filter(Boolean),
     },
     "desafio",
-    categories,
+    ctx,
     { slug: "", category: "" },
   );
   if (meta.checker.type === "ppm") {
@@ -109,9 +111,10 @@ function check(input: ChallengeInput, categories: Set<string>) {
 export async function saveChallenge(_prev: SaveState, input: ChallengeInput): Promise<SaveState> {
   await requireAdmin();
   const categories = new Set((await prisma.category.findMany({ select: { id: true } })).map((c) => c.id));
+  const floors = (await getAndares()).length;
   let parsed: ReturnType<typeof check>;
   try {
-    parsed = check(input, categories);
+    parsed = check(input, { categories, floors });
   } catch (e) {
     if (e instanceof ChallengeError) return { error: e.message.replace(/^desafio: /, "") };
     throw e;

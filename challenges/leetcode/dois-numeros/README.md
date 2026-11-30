@@ -1,6 +1,7 @@
 ---
 title: "Two Sum"
 difficulty: 1
+floor: 1
 tags: [hash, vetor, leetcode]
 languages: [c, cpp, rust, python]
 timeLimitMs: 2000

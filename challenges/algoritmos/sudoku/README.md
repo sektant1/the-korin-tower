@@ -1,6 +1,7 @@
 ---
 title: "Sudoku Solver"
 difficulty: 5
+floor: 5
 tags: [backtracking, bits, recursao]
 languages: [c, cpp, python]
 timeLimitMs: 2000

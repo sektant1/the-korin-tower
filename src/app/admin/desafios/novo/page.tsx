@@ -3,13 +3,14 @@ import Link from "next/link";
 import { FlameTitle, Window } from "@/components/Retro";
 import { requireAdmin } from "@/lib/auth/session";
 import { listCategories } from "@/lib/challenges";
+import { getAndarViews } from "@/lib/andares-server";
 import { ChallengeForm } from "../ChallengeForm";
 
 export const metadata: Metadata = { title: "Novo desafio", robots: { index: false } };
 
 export default async function NewChallengePage() {
   await requireAdmin();
-  const categories = await listCategories();
+  const [categories, andares] = await Promise.all([listCategories(), getAndarViews()]);
   return (
     <>
       <FlameTitle>NOVO DESAFIO</FlameTitle>
@@ -19,12 +20,14 @@ export default async function NewChallengePage() {
       <Window title="novo.txt">
         <ChallengeForm
           categories={categories}
+          andares={andares}
           initial={{
             originalSlug: null,
             slug: "",
             title: "",
             category: categories[0]?.id ?? "",
             difficulty: 1,
+            floor: 1,
             kind: "stdio",
             languages: ["c"],
             tags: "",

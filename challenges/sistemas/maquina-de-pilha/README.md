@@ -1,6 +1,7 @@
 ---
 title: "Stack Machine"
 difficulty: 4
+floor: 4
 tags: [vm, interpretador, bytecode, pilha]
 languages: [c, cpp, python]
 timeLimitMs: 2000

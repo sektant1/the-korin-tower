@@ -1,6 +1,7 @@
 ---
 title: "Merge Intervals"
 difficulty: 2
+floor: 2
 tags: [ordenacao, intervalos, varredura, leetcode]
 languages: [c, cpp, rust, python]
 timeLimitMs: 2000

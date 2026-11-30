@@ -1,6 +1,7 @@
 ---
 title: "Top K Frequent Elements"
 difficulty: 2
+floor: 2
 tags: [hash, heap, ordenacao, contagem, leetcode]
 languages: [c, cpp, rust, python]
 timeLimitMs: 2000

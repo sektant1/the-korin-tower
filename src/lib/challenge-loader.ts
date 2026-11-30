@@ -6,6 +6,8 @@ import path from "node:path";
 import matter from "gray-matter";
 import YAML from "yaml";
 import type { CategoryText, ChallengeText, TrackText, Translations } from "../i18n/content";
+import { AndarError, type Andar } from "./andares";
+import { loadAndares } from "./andares-load";
 import { CHALLENGE_KINDS, LANGUAGES, isLanguageId, type Checker, type ChallengeKind, type LanguageId } from "./languages";
 
 export interface LoadedCategory {
@@ -31,6 +33,8 @@ export interface LoadedChallenge {
   category: string;
   tags: string[];
   difficulty: number;
+  /** andar da Torre (1..N do Registro de Andares) */
+  floor: number;
   kind: ChallengeKind;
   checker: Checker;
   statement: string;
@@ -143,9 +147,10 @@ function positiveInt(raw: unknown, fallback: number, max: number, field: string,
 export function parseMeta(
   fm: Record<string, unknown>,
   where: string,
-  categories: Set<string>,
+  ctx: { categories: Set<string>; floors: number },
   defaults: { slug: string; category: string },
 ): ChallengeMeta {
+  const { categories } = ctx;
   const slug = (fm.slug as string | undefined) ?? defaults.slug;
   if (typeof slug !== "string" || !SLUG_RE.test(slug)) throw new ChallengeError(`${where}: slug inválido '${slug}'`);
   if (typeof fm.title !== "string" || !fm.title.trim()) throw new ChallengeError(`${where}: 'title' obrigatório`);
@@ -155,6 +160,9 @@ export function parseMeta(
   if (!Number.isInteger(difficulty) || difficulty < 1 || difficulty > 5) {
     throw new ChallengeError(`${where}: 'difficulty' deve ser inteiro de 1 a 5`);
   }
+  // O andar (Registro de Andares) é independente da dificuldade, que só pesa nos pontos.
+  if (fm.floor === undefined) throw new ChallengeError(`${where}: 'floor' obrigatório (o andar da Torre, de 1 a ${ctx.floors})`);
+  const floor = positiveInt(fm.floor, 1, ctx.floors, "floor", where);
   const kind = (fm.kind ?? "stdio") as ChallengeKind;
   if (!CHALLENGE_KINDS.includes(kind)) {
     throw new ChallengeError(`${where}: kind '${kind}' não existe mais (só 'stdio'; shader e canvas estão em arquivo/)`);
@@ -173,6 +181,7 @@ export function parseMeta(
     category,
     tags: Array.isArray(fm.tags) ? fm.tags.map(String) : [],
     difficulty,
+    floor,
     kind,
     checker: parseChecker(fm.checker, where),
     hints: Array.isArray(fm.hints) ? fm.hints.map(String) : [],
@@ -184,12 +193,12 @@ export function parseMeta(
   };
 }
 
-export async function loadChallenge(dir: string, repoRoot: string, categories: Set<string>): Promise<LoadedChallenge> {
+export async function loadChallenge(dir: string, repoRoot: string, ctx: { categories: Set<string>; floors: number }): Promise<LoadedChallenge> {
   const where = path.relative(repoRoot, dir).replaceAll("\\", "/");
   const readme = await readOptional(path.join(dir, "README.md"));
   if (readme === null) throw new ChallengeError(`${where}: falta README.md`);
   const { data: fm, content } = matter(readme);
-  const meta = parseMeta(fm, where, categories, { slug: path.basename(dir), category: path.basename(path.dirname(dir)) });
+  const meta = parseMeta(fm, where, ctx, { slug: path.basename(dir), category: path.basename(path.dirname(dir)) });
   const { languages: langs } = meta;
 
   const templates: Partial<Record<LanguageId, string>> = {};
@@ -272,12 +281,21 @@ export async function loadAll(repoRoot: string) {
   const catIds = new Set(categories.map((c) => c.id));
   const challenges: LoadedChallenge[] = [];
   const errors: string[] = [];
+  let andares: Andar[] = [];
+  try {
+    andares = await loadAndares(repoRoot);
+  } catch (e) {
+    if (!(e instanceof AndarError)) throw e;
+    // Sem andares válidos não dá para conferir o `floor` de ninguém: para por aqui.
+    return { andares, categories, challenges, tracks: [], errors: [e.message] };
+  }
+  const ctx = { categories: catIds, floors: andares.length };
   for (const cat of await readdir(root, { withFileTypes: true })) {
     if (!cat.isDirectory()) continue;
     for (const ch of await readdir(path.join(root, cat.name), { withFileTypes: true })) {
       if (!ch.isDirectory()) continue;
       try {
-        challenges.push(await loadChallenge(path.join(root, cat.name, ch.name), repoRoot, catIds));
+        challenges.push(await loadChallenge(path.join(root, cat.name, ch.name), repoRoot, ctx));
       } catch (e) {
         if (!(e instanceof ChallengeError)) throw e;
         errors.push(e.message);
@@ -291,5 +309,5 @@ export async function loadAll(repoRoot: string) {
   }
   const { tracks, errors: trackErrors } = await loadTracks(root, new Map(challenges.map((c) => [c.slug, c.kind])));
   errors.push(...trackErrors);
-  return { categories, challenges, tracks, errors };
+  return { andares, categories, challenges, tracks, errors };
 }

@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { FlameTitle, Window } from "@/components/Retro";
 import { requireAdmin } from "@/lib/auth/session";
 import { getChallenge, listCategories } from "@/lib/challenges";
+import { getAndarViews } from "@/lib/andares-server";
 import { deleteChallenge } from "../../actions";
 import { ChallengeForm } from "../ChallengeForm";
 
@@ -12,7 +13,7 @@ export const metadata: Metadata = { title: "Editar desafio", robots: { index: fa
 export default async function EditChallengePage({ params }: { params: Promise<{ slug: string }> }) {
   await requireAdmin();
   const { slug } = await params;
-  const [c, categories] = await Promise.all([getChallenge(slug), listCategories()]);
+  const [c, categories, andares] = await Promise.all([getChallenge(slug), listCategories(), getAndarViews()]);
   if (!c) notFound();
 
   return (
@@ -33,12 +34,14 @@ export default async function EditChallengePage({ params }: { params: Promise<{ 
           <Window title={`${c.slug}.txt`}>
             <ChallengeForm
               categories={categories}
+              andares={andares}
               initial={{
                 originalSlug: c.slug,
                 slug: c.slug,
                 title: c.title,
                 category: c.categoryId,
                 difficulty: c.difficulty,
+                floor: c.floor,
                 kind: c.kind,
                 languages: c.languages,
                 tags: c.tags.join(", "),
