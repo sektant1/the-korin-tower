@@ -2,7 +2,7 @@ import Link from "next/link";
 import { useFormatter, useTranslations } from "next-intl";
 import type React from "react";
 import type { Post } from "@/lib/social";
-import { FLOORS, floorScene } from "@/lib/tower";
+import { andarScene, type AndarView } from "@/lib/andares";
 import { Avatar } from "./Avatar";
 import { UserText } from "./UserText";
 
@@ -14,11 +14,22 @@ function authorHash(name: string): number {
 }
 
 /** Cenário do cabeçalho: um dos andares da torre, também fixo por jogador. */
-const authorScene = (name: string) => floorScene((authorHash(name) % FLOORS) + 1);
+const authorScene = (name: string, andares: AndarView[]) => (andares.length ? andarScene(andares[authorHash(name) % andares.length]) : undefined);
 
 
 /** Recados do guestbook e comentários: mesmo cartão, com botão de apagar para o autor e para admins. */
-export function PostList({ posts, onDelete, empty }: { posts: Post[]; onDelete(id: string): Promise<void>; empty: string }) {
+export function PostList({
+  posts,
+  onDelete,
+  empty,
+  andares,
+}: {
+  posts: Post[];
+  onDelete(id: string): Promise<void>;
+  empty: string;
+  /** andares do Registro: o cenário do cabeçalho de cada recado */
+  andares: AndarView[];
+}) {
   const t = useTranslations("posts");
   const format = useFormatter();
   if (!posts.length) return <p className="dim">{empty}</p>;
@@ -26,7 +37,7 @@ export function PostList({ posts, onDelete, empty }: { posts: Post[]; onDelete(i
     <ul className="posts">
       {posts.map((p) => (
         <li key={p.id} className="post" style={{ "--post-hue": authorHash(p.username) % 360 } as React.CSSProperties}>
-          <div className="post-head" style={authorScene(p.username)}>
+          <div className="post-head" style={authorScene(p.username, andares)}>
             <Avatar id={p.avatar} size="sm" className="post-avatar" />
             <Link href={`/jogador/${p.username}`} className="post-author">
               {p.username}

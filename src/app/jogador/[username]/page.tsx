@@ -11,7 +11,7 @@ import {
 } from "@/components/Retro";
 import { normalizeUsername } from "@/lib/auth/password";
 import { getPlayerProfile } from "@/lib/profile";
-import { FLOORS } from "@/lib/tower";
+import { getAndarViews } from "@/lib/andares-server";
 import { PAGE_SCENES } from "@/lib/scenes";
 import { getFormatter, getTranslations } from "next-intl/server";
 
@@ -23,11 +23,12 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 
 // Perfil público (Fase 5): avatar, pontos, sequência, conquistas e desafios resolvidos. Nunca mostra código.
 export default async function PlayerPage({ params }: Params) {
-  const [profile, t, ta, format] = await Promise.all([
+  const [profile, t, ta, format, andares] = await Promise.all([
     getPlayerProfile(normalizeUsername((await params).username)),
     getTranslations("player"),
     getTranslations("account"),
     getFormatter(),
+    getAndarViews(),
   ]);
   const day = (d: Date) => format.dateTime(d, { dateStyle: "short" });
   if (!profile) notFound();
@@ -52,7 +53,7 @@ export default async function PlayerPage({ params }: Params) {
           </div>
           <dl className="stats98">
             <dt>{t("floor")}</dt>
-            <dd>{t("floorOf", { n: profile.floorsOpen, total: FLOORS })}</dd>
+            <dd>{t("floorOf", { n: profile.floorsOpen, total: andares.length })}</dd>
             <dt>{ta("streak")}</dt>
             <dd>{ta("streakValue", { n: profile.streak.current, best: profile.streak.best })}</dd>
             <dt>{ta("since")}</dt>
@@ -63,7 +64,7 @@ export default async function PlayerPage({ params }: Params) {
           </div>
         </Window>
         <Window title={ta("achievements", { got: count.got, total: count.total })}>
-          <AchievementShelf unlocked={profile.achievements} />
+          <AchievementShelf unlocked={profile.achievements} floorsTotal={andares.length} />
         </Window>
       </div>
       <Window title={t("solvedWindow")}>

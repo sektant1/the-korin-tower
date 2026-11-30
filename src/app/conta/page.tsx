@@ -13,7 +13,7 @@ import { AvatarDialog } from "./AvatarDialog";
 import { getPlayerProfile } from "@/lib/profile";
 import { getProgressSummary } from "@/lib/progress";
 import { listApiTokens } from "@/lib/auth/tokens";
-import { FLOORS } from "@/lib/tower";
+import { getAndarViews } from "@/lib/andares-server";
 import { siteUrl } from "@/lib/site-url";
 import { dropApiToken } from "./actions";
 import { PasswordForm } from "./PasswordForm";
@@ -29,7 +29,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function AccountPage() {
   const me = await getCurrentUser();
   if (!me) redirect("/entrar?next=/conta");
-  const [user, summary, profile, tokens, t, ta, format] = await Promise.all([
+  const [user, summary, profile, tokens, t, ta, format, andares] = await Promise.all([
     prisma.user.findUniqueOrThrow({
       where: { id: me.id },
       select: { passwordHash: true, githubId: true, createdAt: true },
@@ -40,6 +40,7 @@ export default async function AccountPage() {
     getTranslations("account"),
     getTranslations("achievements"),
     getFormatter(),
+    getAndarViews(),
   ]);
   const day = (d: Date) => format.dateTime(d, { dateStyle: "short" });
   const solved = Object.values(summary.map).filter(
@@ -74,7 +75,7 @@ export default async function AccountPage() {
         stats={[
           { n: summary.points, label: t("statPoints") },
           { n: solved, label: t("statSolved", { n: solved }) },
-          { n: profile?.floorsOpen ?? 1, label: t("statFloors", { n: FLOORS }) },
+          { n: profile?.floorsOpen ?? 1, label: t("statFloors", { n: andares.length }) },
         ]}
       >
         <p className="page-banner-extra">
@@ -118,7 +119,7 @@ export default async function AccountPage() {
           </div>
         </Window>
         <Window title={t("achievements", { got: count.got, total: count.total })}>
-          <AchievementShelf unlocked={unlocked} />
+          <AchievementShelf unlocked={unlocked} floorsTotal={andares.length} />
         </Window>
         <Window title={user.passwordHash ? t("changePassword") : t("createPassword")}>
           {!user.passwordHash && <p className="dim small">{t("githubOnly")}</p>}

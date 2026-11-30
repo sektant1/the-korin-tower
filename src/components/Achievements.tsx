@@ -1,5 +1,5 @@
 import { useFormatter, useTranslations } from "next-intl";
-import { ACHIEVEMENT_MID_FLOOR, activeAchievements, GROUP_LABELS, type AchievementGroup, type AchievementKey } from "@/lib/achievements";
+import { activeAchievements, midFloor, GROUP_LABELS, type AchievementGroup, type AchievementKey } from "@/lib/achievements";
 import type { UnlockedAchievement } from "@/lib/achievements-server";
 import { avatarsUnlockedBy } from "@/lib/avatars";
 import { TRACKS_ENABLED } from "@/lib/features";
@@ -13,7 +13,8 @@ export const visibleAchievements = () => activeAchievements({ tracks: TRACKS_ENA
  * Estante de conquistas, agrupada. Conquistadas acesas com a data; as outras apagadas com
  * a dica de como ganhar; as secretas ficam "???" até alguém descobrir.
  */
-export function AchievementShelf({ unlocked }: { unlocked: UnlockedAchievement[] }) {
+/** @param floorsTotal quantos andares a torre tem: o "meio da torre" da descrição depende dele */
+export function AchievementShelf({ unlocked, floorsTotal }: { unlocked: UnlockedAchievement[]; floorsTotal: number }) {
   const t = useTranslations("achievements");
   const format = useFormatter();
   const day = (d: Date) => format.dateTime(d, { dateStyle: "short" });
@@ -38,7 +39,7 @@ export function AchievementShelf({ unlocked }: { unlocked: UnlockedAchievement[]
                 const reward = avatarsUnlockedBy(a.id)[0];
                 const key = a.id as AchievementKey;
                 const name = t(`items.${key}.name`);
-                const tip = hidden ? t("secret") : t(`items.${key}.description`, { floor: ACHIEVEMENT_MID_FLOOR });
+                const tip = hidden ? t("secret") : t(`items.${key}.description`, { floor: midFloor(floorsTotal) });
                 return (
                   <li key={a.id} className={`medal ${date ? "on" : ""} ${a.secret ? "secret" : ""}`} title={tip}>
                     <span className="medal-icon" aria-hidden="true">

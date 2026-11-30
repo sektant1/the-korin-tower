@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ACHIEVEMENTS, activeAchievements, earnedAchievementIds, isEventAchievement, type AchievementStats, type SolvedStat } from "./achievements";
+import { ACHIEVEMENTS, activeAchievements, midFloor, earnedAchievementIds, isEventAchievement, type AchievementStats, type SolvedStat } from "./achievements";
 import { siteHour } from "./dates";
 
-const empty: AchievementStats = { solved: [], points: 0, tracksDone: 0, guestbookSigned: false, comments: 0, bestStreak: 0, records: 0, floorsOpen: 1 };
+const empty: AchievementStats = { solved: [], points: 0, tracksDone: 0, guestbookSigned: false, comments: 0, bestStreak: 0, records: 0, floorsOpen: 1, floorsTotal: 8 };
 const ids = (s: AchievementStats) => earnedAchievementIds(s);
 const solve = (categoryId: string, difficulty: number, hintsRevealed = 0, dailyBonus = false, hour: number | null = 14): SolvedStat => ({
   categoryId,
@@ -45,6 +45,14 @@ test("andares da torre", () => {
   assert.deepEqual(ids({ ...empty, floorsOpen: 2 }), ["andar-2"]);
   assert.deepEqual(ids({ ...empty, floorsOpen: 5 }), ["andar-2", "andar-3", "andar-5"]);
   assert.ok(ids({ ...empty, floorsOpen: 8 }).includes("topo"));
+});
+
+test("topo e meio da torre seguem o número de andares", () => {
+  assert.ok(ids({ ...empty, floorsOpen: 6, floorsTotal: 6 }).includes("topo"));
+  assert.ok(!ids({ ...empty, floorsOpen: 6, floorsTotal: 9 }).includes("topo"));
+  assert.ok(ids({ ...empty, floorsOpen: 3, floorsTotal: 6 }).includes("andar-3"));
+  assert.ok(!ids({ ...empty, floorsOpen: 3, floorsTotal: 8 }).includes("andar-3"));
+  assert.equal(midFloor(8), 4);
 });
 
 test("conquistas sociais e de sequência", () => {

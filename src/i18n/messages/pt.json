@@ -50,16 +50,6 @@
     "linkHere": "linke para cá",
     "top": "▲ topo"
   },
-  "floorNames": {
-    "1": "Kame House",
-    "2": "Torneio de Artes Marciais",
-    "3": "Torre de Karin",
-    "4": "Templo de Kami",
-    "5": "Planeta do Kaioh",
-    "6": "Planeta Namek",
-    "7": "Jogos de Cell",
-    "8": "Reino dos Kaioshin"
-  },
   "tower": {
     "underConstruction": "em obras",
     "locked": "trancado",

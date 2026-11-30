@@ -290,7 +290,7 @@ commands.status = async () => {
   console.log(`${bold(me.username)}${me.isAdmin ? dim(" (admin)") : ""} @ ${cfg.url}`);
   console.log(`andar ${bold(me.floor)}/${me.floorsTotal}   pontos: ${me.points}   resolvidos: ${me.solved}   esferas: ${me.balls}/${me.ballsTotal}`);
   for (const f of [...me.floors].reverse()) {
-    const tag = f.scored === 0 ? dim("em obras") : f.open ? green("aberto") : dim("trancado");
+    const tag = (f.obras ?? f.scored === 0) ? dim("em obras") : f.open ? green("aberto") : dim("trancado");
     const bar = f.scored ? `${f.solved}/${f.scored}` : "";
     const need = f.open && f.missingForNext > 0 && f.n < me.floorsTotal ? dim(` · faltam ${f.missingForNext} para o andar ${f.n + 1}`) : "";
     console.log(`  ${f.n === me.floor ? yellow("▶") : " "} andar ${f.n}  ${f.name.padEnd(22)} ${tag} ${bar}${need}`);
@@ -364,7 +364,7 @@ commands.list = async ({ flags }) => {
   for (const f of data.floors ?? []) {
     const here = list.filter((c) => c.floor === f.n);
     if (!here.length) continue;
-    const state = f.scored === 0 ? dim("em obras") : f.open ? green(`${f.solved}/${f.scored}`) : dim("trancado");
+    const state = (f.obras ?? f.scored === 0) ? dim("em obras") : f.open ? green(`${f.solved}/${f.scored}`) : dim("trancado");
     console.log(`\n${bold(cyan(`andar ${f.n} · ${f.name}`))}  ${state}`);
     for (const c of here) {
       const daily = c.slug === data.daily ? yellow(" ☀ hoje") : "";

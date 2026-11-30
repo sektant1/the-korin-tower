@@ -4,7 +4,7 @@ import { computeStreak, siteDay, siteHour, type Streak } from "@/lib/dates";
 import { prisma } from "@/lib/db";
 import { countRecordsHeld } from "@/lib/records";
 import { countTracksDone } from "@/lib/tracks";
-import { currentFloor } from "@/lib/tower";
+import { currentFloor, floorCount } from "@/lib/tower";
 import { getTowerData } from "@/lib/tower-server";
 
 // Conquistas persistidas: calcula o que o jogador já merece, grava o que é novo e guarda
@@ -44,6 +44,7 @@ export async function collectStats(userId: string): Promise<PlayerStats> {
     comments,
     bestStreak: streak.best,
     records,
+    floorsTotal: floorCount(tower),
     floorsOpen: currentFloor(tower, Object.fromEntries(all.map((p) => [p.challenge.slug, p.state as "solved" | "gaveup"]))),
     streak,
   };

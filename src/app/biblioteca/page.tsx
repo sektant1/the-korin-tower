@@ -6,7 +6,7 @@ import { listDocs, listSeries } from "@/lib/biblioteca";
 import { isDocKind } from "@/lib/biblioteca/kinds";
 import { DocError, seriesScene } from "@/lib/biblioteca/parse";
 import { PAGE_SCENES } from "@/lib/scenes";
-import { FLOOR_IMAGES } from "@/lib/tower";
+import { getAndarViews } from "@/lib/andares-server";
 import { getTranslations } from "next-intl/server";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -17,7 +17,7 @@ export async function generateMetadata(): Promise<Metadata> {
 type Props = { searchParams: Promise<{ q?: string; tipo?: string; tag?: string }> };
 
 export default async function LibraryPage({ searchParams }: Props) {
-  const [sp, t] = await Promise.all([searchParams, getTranslations("library")]);
+  const [sp, t, andares] = await Promise.all([searchParams, getTranslations("library"), getAndarViews()]);
   let docs: Awaited<ReturnType<typeof listDocs>>;
   let series: Awaited<ReturnType<typeof listSeries>>;
   try {
@@ -81,7 +81,7 @@ export default async function LibraryPage({ searchParams }: Props) {
                   <div
                     className="tome-body"
                     style={{
-                      backgroundImage: `linear-gradient(90deg, #201738 40%, #201738d0), url(${FLOOR_IMAGES[seriesScene(s)]})`,
+                      backgroundImage: `linear-gradient(90deg, #201738 40%, #201738d0), url(${andares[seriesScene(s, andares.length) - 1].imagem})`,
                     }}
                   >
                     <h3 className="tome-title">

@@ -4,7 +4,8 @@ import { ChallengeList } from "@/components/ChallengeList";
 import { PageBanner, UnderConstruction } from "@/components/Retro";
 import { FloorHeading } from "@/components/Tower";
 import { listCategories, listChallenges } from "@/lib/challenges";
-import { FLOORS, floorOf } from "@/lib/tower";
+import { floorOf } from "@/lib/tower";
+import { getAndarViews } from "@/lib/andares-server";
 import { PAGE_SCENES } from "@/lib/scenes";
 import { getTranslations } from "next-intl/server";
 
@@ -17,10 +18,11 @@ type Props = { searchParams: Promise<{ sala?: string }> };
 // A torre inteira, andar por andar. `?sala=<categoria>` filtra por tema.
 export default async function ChallengesPage({ searchParams }: Props) {
   const { sala } = await searchParams;
-  const [categories, all, t] = await Promise.all([
+  const [categories, all, t, andares] = await Promise.all([
     listCategories(),
     listChallenges(),
     getTranslations("challenges"),
+    getAndarViews(),
   ]);
   const names = Object.fromEntries(categories.map((c) => [c.id, c.name]));
   const active = categories.find((c) => c.id === sala) ?? null;
@@ -37,7 +39,7 @@ export default async function ChallengesPage({ searchParams }: Props) {
         lead={t("lead")}
         stats={[
           { n: all.length, label: t("statChallenges") },
-          { n: FLOORS, label: t("statFloors") },
+          { n: andares.length, label: t("statFloors") },
           { n: categories.length, label: t("statThemes") },
         ]}
       >
@@ -63,7 +65,7 @@ export default async function ChallengesPage({ searchParams }: Props) {
       </nav>
       {active && <p className="center dim small">{active.description}</p>}
 
-      {Array.from({ length: FLOORS }, (_, i) => i + 1).map((n) => {
+      {andares.map(({ n }) => {
         const items = challenges.filter((c) => floorOf(c) === n);
         if (active && items.length === 0) return null;
         return (

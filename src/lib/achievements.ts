@@ -4,7 +4,6 @@
 // Os ids ficam gravados no banco (UserAchievement): nunca troque o id de uma conquista
 // existente. Para aposentar uma, tire `earned` e deixe-a como `retired: true`.
 
-import { FLOORS } from "@/lib/tower";
 
 export interface SolvedStat {
   categoryId: string;
@@ -24,8 +23,10 @@ export interface AchievementStats {
   bestStreak: number;
   /** desafios em que o jogador tem o menor código ou o menor tempo */
   records: number;
-  /** andar mais alto aberto na torre (1 a FLOORS) */
+  /** andar mais alto aberto na torre (1 a floorsTotal) */
   floorsOpen: number;
+  /** quantos andares a torre tem (Registro de Andares) */
+  floorsTotal: number;
 }
 
 export type AchievementGroup = "torre" | "desafios" | "dedicacao" | "social" | "segredo";
@@ -59,17 +60,16 @@ export interface Achievement {
   requires?: "tracks";
 }
 
-const MID_FLOOR = Math.ceil(FLOORS / 2);
-/** Parâmetro {floor} da descrição de "andar-3" nas mensagens (achievements.items). */
-export const ACHIEVEMENT_MID_FLOOR = MID_FLOOR;
+/** Meio da torre: parâmetro {floor} da descrição de "andar-3" nas mensagens (achievements.items). */
+export const midFloor = (total: number) => Math.ceil(total / 2);
 
 export const ACHIEVEMENTS: Achievement[] = [
   // Torre
   { id: "primeiro-andar", group: "torre", name: "Primeiro Andar", icon: "1F", description: "Resolveu o primeiro desafio.", earned: (s) => s.solved.length >= 1 },
   { id: "andar-2", group: "torre", name: "Torneio de Artes Marciais", icon: "2F", description: "Chegou ao andar 2.", earned: (s) => s.floorsOpen >= 2 },
-  { id: "andar-3", group: "torre", name: "Meio da Torre", icon: "1/2", description: `Chegou ao andar ${MID_FLOOR}.`, earned: (s) => s.floorsOpen >= MID_FLOOR },
+  { id: "andar-3", group: "torre", name: "Meio da Torre", icon: "1/2", description: "Chegou ao meio da torre.", earned: (s) => s.floorsOpen >= midFloor(s.floorsTotal) },
   { id: "andar-5", group: "torre", name: "Planeta do Kaioh", icon: "5F", description: "Chegou ao andar 5.", earned: (s) => s.floorsOpen >= 5 },
-  { id: "topo", group: "torre", name: "Topo da Torre", icon: "^^", description: "Chegou ao último andar.", earned: (s) => s.floorsOpen >= FLOORS },
+  { id: "topo", group: "torre", name: "Topo da Torre", icon: "^^", description: "Chegou ao último andar.", earned: (s) => s.floorsOpen >= s.floorsTotal },
 
   // Desafios
   { id: "sete-esferas", group: "desafios", name: "Sete Esferas", icon: "x7", description: "Resolveu 7 desafios.", earned: (s) => s.solved.length >= 7 },

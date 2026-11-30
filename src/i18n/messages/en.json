@@ -50,16 +50,6 @@
     "linkHere": "link to us",
     "top": "▲ top"
   },
-  "floorNames": {
-    "1": "Kame House",
-    "2": "World Martial Arts Tournament",
-    "3": "Korin Tower",
-    "4": "Kami's Lookout",
-    "5": "King Kai's Planet",
-    "6": "Planet Namek",
-    "7": "Cell Games",
-    "8": "Sacred World of the Kai"
-  },
   "tower": {
     "underConstruction": "under construction",
     "locked": "locked",

@@ -2,6 +2,7 @@
 import { existsSync } from "node:fs";
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
+import { loadAndares } from "../andares-load";
 import { checkLibrary, DOC_TRANSLATION_RE, DocError, parseDoc, parseDocTranslation, parseSeries, type Doc, type DocText, type Series } from "./parse";
 
 export const LIBRARY_DIR = path.join(process.cwd(), "biblioteca");
@@ -26,14 +27,15 @@ async function findMarkdown(dir: string, rel = ""): Promise<string[]> {
   return out.sort();
 }
 
-export async function loadLibrary(root = LIBRARY_DIR): Promise<Library> {
+/** @param floors quantos andares existem (padrão: lê conteudo/andares ao lado de `root`) */
+export async function loadLibrary(root = LIBRARY_DIR, floors?: number): Promise<Library> {
   if (!existsSync(root)) return { docs: [], series: [], translations: new Map() };
   const seriesFile = path.join(root, "series.yml");
   const series = existsSync(seriesFile) ? parseSeries(await readFile(seriesFile, "utf8")) : [];
   const all = await findMarkdown(root);
   const files = all.filter((f) => !DOC_TRANSLATION_RE.test(f));
   const docs = await Promise.all(files.map(async (f) => parseDoc(await readFile(path.join(root, f), "utf8"), f)));
-  checkLibrary(docs, series);
+  checkLibrary(docs, series, floors ?? (await loadAndares(path.dirname(root), { checkImages: false })).length);
 
   const byFile = new Map(docs.map((d) => [d.file, d]));
   const translations: Library["translations"] = new Map();

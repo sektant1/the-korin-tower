@@ -3,10 +3,11 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { Gif } from "@/components/Gif";
-import { ACHIEVEMENT_MID_FLOOR, getAchievement, type AchievementKey } from "@/lib/achievements";
+import { getAchievement, midFloor, type AchievementKey } from "@/lib/achievements";
 import { avatarsUnlockedBy } from "@/lib/avatars";
 import { dismissToast, MAX_VISIBLE, toast, useToasts, type Toast } from "@/lib/client/toast";
 import { useAccount } from "./Account";
+import { useFloorTotal } from "./Tower";
 
 /** Pilha de notificações no canto da tela. Vai uma vez no layout. */
 export function Toaster() {
@@ -87,6 +88,7 @@ export function AchievementNotifier() {
   const t = useTranslations("achievements");
   const account = useAccount();
   const unseen = account?.unseen;
+  const floorsTotal = useFloorTotal();
   const pending = useRef<string[]>([]);
 
   useEffect(() => {
@@ -103,7 +105,7 @@ export function AchievementNotifier() {
         kicker: a.secret ? t("secretFound") : t("unlocked"),
         icon: a.icon,
         title: t(`items.${a.id as AchievementKey}.name`),
-        body: t(`items.${a.id as AchievementKey}.description`, { floor: ACHIEVEMENT_MID_FLOOR }),
+        body: t(`items.${a.id as AchievementKey}.description`, { floor: midFloor(floorsTotal) }),
         reward: avatars[0] && {
           label: t("newAvatar", { names: avatars.map((v) => v.name).join(", ") }),
           gif: avatars[0].gif,

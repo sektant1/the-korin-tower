@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PostForm } from "@/components/PostForm";
 import { PostList } from "@/components/PostList";
+import { getAndarViews } from "@/lib/andares-server";
 import { Difficulty } from "@/components/Retro";
 import { ChallengeGate, FloorStrip, TrackBar } from "@/components/Tower";
 import { getTrack } from "@/lib/tracks";
@@ -71,7 +72,7 @@ export default async function ChallengePage({ params, searchParams }: Params) {
   const c = await getChallenge(slug);
   if (!c) notFound();
 
-  const [user, t, tk] = await Promise.all([getCurrentUser(), getTranslations("challenge"), getTranslations("docKinds")]);
+  const [user, t, tk, andares] = await Promise.all([getCurrentUser(), getTranslations("challenge"), getTranslations("docKinds"), getAndarViews()]);
   const [statement, notes, saved, comments, records, daily, track, reading] =
     await Promise.all([
       renderMarkdown(c.statement, c.slug),
@@ -221,6 +222,7 @@ export default async function ChallengePage({ params, searchParams }: Params) {
             posts={comments}
             onDelete={deleteComment}
             empty={t("noComments")}
+            andares={andares}
           />
           {user ? (
             <PostForm

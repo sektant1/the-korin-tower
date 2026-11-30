@@ -14,6 +14,7 @@ export function ChallengeList({ items, categoryNames }: { items: ChallengeSummar
           slug={c.slug}
           title={c.title}
           difficulty={c.difficulty}
+          floor={c.floor}
           categoryName={categoryNames[c.categoryId] ?? c.categoryId}
           kind={c.kind}
           languages={c.languages}

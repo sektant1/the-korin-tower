@@ -5,9 +5,9 @@ import { DocRow, SeriesNext, SeriesProgress } from "@/components/Biblioteca";
 import { FlameTitle, Window } from "@/components/Retro";
 import { getSeries } from "@/lib/biblioteca";
 import { seriesScene } from "@/lib/biblioteca/parse";
-import { floorScene } from "@/lib/tower";
+import { andarScene } from "@/lib/andares";
+import { getAndarViews } from "@/lib/andares-server";
 import { getTranslations } from "next-intl/server";
-import type { FloorKey } from "@/components/Tower";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -17,22 +17,23 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 }
 
 export default async function SeriesPage({ params }: Params) {
-  const [s, t, floorName] = await Promise.all([getSeries((await params).id), getTranslations("library"), getTranslations("floorNames")]);
+  const [s, t, andares] = await Promise.all([getSeries((await params).id), getTranslations("library"), getAndarViews()]);
   if (!s) notFound();
+  const andar = andares[seriesScene(s, andares.length) - 1];
   const minutes = s.docs.reduce((n, d) => n + d.readingMin, 0);
 
   return (
     <>
       <FlameTitle>{t("seriesHeading")}</FlameTitle>
       <Window title={`vol${String(s.order + 1).padStart(2, "0")}.dir`}>
-        <header className="floor-strip doc-scene" style={floorScene(seriesScene(s))}>
+        <header className="floor-strip doc-scene" style={andarScene(andar)}>
           <p className="doc-kicker">
             <span className="doc-part">{t("volSeries", { n: String(s.order + 1).padStart(2, "0") })}</span>
           </p>
           <h2 className="doc-title">{s.title}</h2>
           {s.description && <p className="doc-desc">{s.description}</p>}
           <span className="doc-scene-name" aria-hidden="true">
-            {floorName(String(seriesScene(s)) as FloorKey)}
+            {andar.nome}
           </span>
         </header>
         <nav className="crumbs" aria-label={t("breadcrumbs")}>

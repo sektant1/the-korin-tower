@@ -8,9 +8,9 @@ import { formatDay } from "@/lib/biblioteca/kinds";
 import { renderDoc } from "@/lib/biblioteca/render";
 import { sceneOf } from "@/lib/biblioteca/parse";
 import { siteDay } from "@/lib/dates";
-import { floorScene } from "@/lib/tower";
+import { andarScene } from "@/lib/andares";
+import { getAndarViews } from "@/lib/andares-server";
 import { getLocale, getTranslations } from "next-intl/server";
-import type { FloorKey } from "@/components/Tower";
 
 type Params = { params: Promise<{ slug: string }> };
 
@@ -26,10 +26,10 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 }
 
 export default async function DocPage({ params }: Params) {
-  const [page, t, floorName, locale] = await Promise.all([
+  const [page, t, andares, locale] = await Promise.all([
     getDocPage((await params).slug),
     getTranslations("library"),
-    getTranslations("floorNames"),
+    getAndarViews(),
     getLocale(),
   ]);
   if (!page) notFound();
@@ -37,7 +37,7 @@ export default async function DocPage({ params }: Params) {
   const [{ html, toc }, challenges] = await Promise.all([renderDoc(doc.body, locale), challengeCards(doc.challenges)]);
   const scheduled = !doc.draft && doc.date > siteDay();
   const hasToc = toc.length >= 2;
-  const scene = sceneOf(doc, series);
+  const andar = andares[sceneOf(doc, series, andares.length) - 1];
 
   return (
     <>
@@ -54,7 +54,7 @@ export default async function DocPage({ params }: Params) {
             </span>
           </div>
           <div className="window-body">
-            <header className="floor-strip doc-scene" style={floorScene(scene)}>
+            <header className="floor-strip doc-scene" style={andarScene(andar)}>
               <p className="doc-kicker">
                 <KindBadge kind={doc.kind} />
                 {series && (
@@ -70,7 +70,7 @@ export default async function DocPage({ params }: Params) {
               </h1>
               {doc.description && <p className="doc-desc">{doc.description}</p>}
               <span className="doc-scene-name" aria-hidden="true">
-                {floorName(String(scene) as FloorKey)}
+                {andar.nome}
               </span>
             </header>
             <nav className="crumbs" aria-label={t("breadcrumbs")}>

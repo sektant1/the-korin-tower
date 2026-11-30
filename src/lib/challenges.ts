@@ -9,6 +9,7 @@ export interface ChallengeSummary {
   title: string;
   categoryId: string;
   difficulty: number;
+  floor: number;
   tags: string[];
   kind: ChallengeKind;
   languages: LanguageId[];
@@ -20,6 +21,7 @@ const summarySelect = {
   title: true,
   categoryId: true,
   difficulty: true,
+  floor: true,
   tags: true,
   kind: true,
   languages: true,

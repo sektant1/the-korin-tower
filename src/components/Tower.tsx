@@ -4,12 +4,11 @@
 // a regra ser uma só (src/lib/tower.ts).
 import { TRACKS_ENABLED } from "@/lib/features";
 import Link from "next/link";
-import { useTranslations, type Messages } from "next-intl";
+import { useTranslations } from "next-intl";
 import { createContext, useContext, useMemo, useSyncExternalStore, type ReactNode } from "react";
 import {
-  FLOORS,
   NEED_PER_FLOOR,
-  floorScene,
+  floorCount,
   currentFloor,
   floorOf,
   floors,
@@ -26,8 +25,9 @@ import { useAccount, useProgressMap } from "./Account";
 import { Gif } from "./Gif";
 import { GIFS } from "@/lib/gifs";
 import { Difficulty, arcade } from "./Retro";
+import { andarScene } from "@/lib/andares";
 
-const Ctx = createContext<TowerData>({ challenges: [], tracks: [], daily: null });
+const Ctx = createContext<TowerData>({ challenges: [], tracks: [], daily: null, andares: [] });
 
 export function TowerProvider({ data, children }: { data: TowerData; children: ReactNode }) {
   return <Ctx.Provider value={data}>{children}</Ctx.Provider>;
@@ -70,11 +70,21 @@ function useReady() {
   return account !== null || hydrated;
 }
 
-/** Nome do andar no idioma atual (Kame House, Torneio de Artes Marciais...). */
-export type FloorKey = keyof Messages["floorNames"];
+/** Nome do andar no idioma atual (Kame House, Torneio de Artes Marciais...), do Registro de Andares. */
 export function useFloorName() {
-  const t = useTranslations("floorNames");
-  return (n: number) => t(String(n) as FloorKey);
+  const { andares } = useContext(Ctx);
+  return (n: number) => andares[n - 1]?.nome ?? String(n);
+}
+
+/** Quantos andares a Torre tem (Registro de Andares). */
+export function useFloorTotal() {
+  return useContext(Ctx).andares.length;
+}
+
+/** Estilo do cenário de um andar (imagem e foco do Registro). */
+export function useFloorScene() {
+  const { andares } = useContext(Ctx);
+  return (n: number) => (andares[n - 1] ? andarScene(andares[n - 1]) : undefined);
 }
 
 const href = (slug: string, trackId?: string | null) => `/desafio/${slug}${trackId ? `?trilha=${trackId}` : ""}`;
@@ -85,6 +95,7 @@ export function FloorNav() {
   const t = useTower();
   const tr = useTranslations("tower");
   const floorName = useFloorName();
+  const floorScene = useFloorScene();
   return (
     <ol className="floor-nav">
       {[...t.floors].reverse().map((f) => (
@@ -92,7 +103,7 @@ export function FloorNav() {
           <Link href={`/desafios#andar-${f.n}`} style={floorScene(f.n)}>
             <span className="floor-nav-n">{f.n}</span>
             <span className="floor-nav-name">{floorName(f.n)}</span>
-            <span className="floor-nav-count">{f.total === 0 ? tr("underConstruction") : f.open ? `${f.solved}/${f.scored}` : tr("locked")}</span>
+            <span className="floor-nav-count">{f.obras ? tr("underConstruction") : f.open ? `${f.solved}/${f.scored}` : tr("locked")}</span>
           </Link>
         </li>
       ))}
@@ -169,6 +180,7 @@ export function DragonBalls() {
 /** Cenário do andar atual atrás do herói da home. */
 export function FloorBackdrop() {
   const t = useTower();
+  const floorScene = useFloorScene();
   return <div className="floor-backdrop" style={floorScene(t.current)} aria-hidden="true" />;
 }
 
@@ -176,6 +188,7 @@ export function FloorBackdrop() {
 export function FloorStrip({ n, children, className }: { n: number; children?: ReactNode; className?: string }) {
   const tr = useTranslations("tower");
   const floorName = useFloorName();
+  const floorScene = useFloorScene();
   return (
     <div className={`floor-strip ${className ?? ""}`} style={floorScene(n)}>
       <span className="floor-strip-n">{tr("floorCaps", { n })}</span>
@@ -230,6 +243,7 @@ export function TowerMap() {
   const t = useTower();
   const tr = useTranslations("tower");
   const floorName = useFloorName();
+  const floorScene = useFloorScene();
   return (
     <div className="tower">
       {/* eslint-disable-next-line @next/next/no-img-element -- recorte do cenário da Torre de Karin */}
@@ -242,7 +256,7 @@ export function TowerMap() {
         {[...t.floors].reverse().map((f) => {
           const pct = f.scored ? Math.round((f.solved / f.scored) * 100) : 0;
           const below = t.floors[f.n - 2];
-          const state = f.total === 0 ? "obras" : f.open ? "open" : "locked";
+          const state = f.obras ? "obras" : f.open ? "open" : "locked";
           return (
             <li key={f.n} className={`tfloor ${state} ${f.n === t.current ? "here" : ""}`} style={floorScene(f.n)}>
               <span className="floor-n">
@@ -271,7 +285,7 @@ export function TowerMap() {
                     <span className="tfloor-lock" aria-hidden="true">
                       ▬
                     </span>{" "}
-                    {tr("missingOnFloor", { missing: below?.missingForNext ?? 0, floor: f.n - 1 })}
+                    {below?.obras ? tr("locked") : tr("missingOnFloor", { missing: below?.missingForNext ?? 0, floor: f.n - 1 })}
                   </>
                 )}
                 {f.n === t.current && <span className="floor-you">{tr("you")}</span>}
@@ -293,21 +307,24 @@ export function FloorHeading({ n }: { n: number }) {
   const t = useTower();
   const tr = useTranslations("tower");
   const floorName = useFloorName();
+  const floorScene = useFloorScene();
   const f = t.floors[n - 1];
   const below = t.floors[n - 2];
   return (
-    <div className={`floor-head ${f.open ? "open" : "locked"} ${f.total === 0 ? "obras" : ""}`} style={floorScene(n)}>
+    <div className={`floor-head ${f.open ? "open" : "locked"} ${f.obras ? "obras" : ""}`} style={floorScene(n)}>
       <h2 id={`andar-${n}`} className="floor-title">
         <span className="floor-strip-n">{tr("floorCaps", { n })}</span>
         {floorName(n)}
       </h2>
       <span className="floor-status">
-        {f.total === 0
+        {f.obras
           ? tr("underConstruction")
           : f.open
             ? tr("floorSolved", { solved: f.solved, total: f.scored }) +
-              (f.missingForNext > 0 && n < FLOORS ? tr("moreToOpen", { missing: f.missingForNext, next: n + 1 }) : "")
-            : tr("lockedSolveMore", { missing: below?.missingForNext ?? 0, floor: n - 1 })}
+              (f.missingForNext > 0 && n < floorCount(t.data) ? tr("moreToOpen", { missing: f.missingForNext, next: n + 1 }) : "")
+            : below?.obras
+              ? tr("locked")
+              : tr("lockedSolveMore", { missing: below?.missingForNext ?? 0, floor: n - 1 })}
       </span>
     </div>
   );
@@ -317,6 +334,7 @@ export interface CardProps {
   slug: string;
   title: string;
   difficulty: number;
+  floor: number;
   categoryName: string;
   kind: "stdio" | "shader" | "canvas";
   languages: LanguageId[];

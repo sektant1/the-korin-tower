@@ -3,6 +3,7 @@
 import matter from "gray-matter";
 import YAML from "yaml";
 import { DOC_KINDS, isDocKind, type DocKind } from "./kinds";
+import { pickScene } from "../andares";
 
 export { DOC_KINDS, formatDay, isDocKind, type DocKind } from "./kinds";
 
@@ -10,26 +11,19 @@ export const DOC_SLUG_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
 export class DocError extends Error {}
 
-/** Quantos cenários existem (as imagens dos andares em public/andares). */
-export const SCENES = 8;
-
-function hashPick(s: string): number {
-  let h = 0;
-  for (const ch of s) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  return (h % SCENES) + 1;
-}
+// Cenários são os andares do Registro (conteudo/andares): `total` é quantos existem.
 
 /** Cenário de uma série: `scene` do series.yml, senão um sorteio estável pelo id. */
-export const seriesScene = (s: Pick<Series, "id" | "scene">) => s.scene ?? hashPick(s.id);
+export const seriesScene = (s: Pick<Series, "id" | "scene">, total: number) => s.scene ?? pickScene(s.id, total);
 
 /**
  * Cenário do banner de um post: `scene` do frontmatter; senão o da série (todas as partes
  * dividem o mesmo); senão o andar do `level`; senão um sorteio estável pelo slug.
  */
-export function sceneOf(d: Pick<DocMeta, "scene" | "series" | "level" | "slug">, series?: Pick<Series, "id" | "scene"> | null): number {
+export function sceneOf(d: Pick<DocMeta, "scene" | "series" | "level" | "slug">, series: Pick<Series, "id" | "scene"> | null | undefined, total: number): number {
   if (d.scene) return d.scene;
-  if (d.series) return seriesScene(series?.id === d.series ? series : { id: d.series, scene: null });
-  return d.level ?? hashPick(d.slug);
+  if (d.series) return seriesScene(series?.id === d.series ? series : { id: d.series, scene: null }, total);
+  return d.level !== null && d.level <= total ? d.level : pickScene(d.slug, total);
 }
 
 export interface DocMeta {
@@ -48,7 +42,7 @@ export interface DocMeta {
   challenges: string[];
   /** 1..5, mesma escala das esferas dos desafios */
   level: number | null;
-  /** cenário do banner (1..8, as imagens dos andares); null = escolhido por sceneOf */
+  /** cenário do banner (número de um andar do Registro); null = escolhido por sceneOf */
   scene: number | null;
   draft: boolean;
   words: number;
@@ -156,7 +150,7 @@ export function parseDoc(raw: string, file: string): Doc {
   if (level !== null && (!Number.isInteger(level) || level < 1 || level > 5)) throw new DocError(`${where}: 'level' vai de 1 a 5`);
 
   const scene = data.scene === undefined || data.scene === null ? null : Number(data.scene);
-  if (scene !== null && (!Number.isInteger(scene) || scene < 1 || scene > SCENES)) throw new DocError(`${where}: 'scene' vai de 1 a ${SCENES}`);
+  if (scene !== null && (!Number.isInteger(scene) || scene < 1)) throw new DocError(`${where}: 'scene' deve ser o número de um andar (>= 1)`);
 
   const body = content.replace(/^\s+/, "");
   return {
@@ -188,8 +182,8 @@ export function parseSeries(raw: string): Series[] {
       throw new DocError(`biblioteca/series.yml item ${i}: precisa de 'id' (slug) e 'title'`);
     }
     const scene = s.scene === undefined || s.scene === null ? null : Number(s.scene);
-    if (scene !== null && (!Number.isInteger(scene) || scene < 1 || scene > SCENES)) {
-      throw new DocError(`biblioteca/series.yml item ${i} ('${s.id}'): 'scene' vai de 1 a ${SCENES}`);
+    if (scene !== null && (!Number.isInteger(scene) || scene < 1)) {
+      throw new DocError(`biblioteca/series.yml item ${i} ('${s.id}'): 'scene' deve ser o número de um andar (>= 1)`);
     }
     const translations: Series["translations"] = {};
     if (s.en !== undefined) {
@@ -203,7 +197,14 @@ export function parseSeries(raw: string): Series[] {
 }
 
 /** Erros que dependem do conjunto todo: slugs repetidos, série inexistente, partes repetidas. */
-export function checkLibrary(docs: Doc[], series: Series[]): void {
+/** @param total quantos andares (cenários) existem no Registro */
+export function checkLibrary(docs: Doc[], series: Series[], total: number): void {
+  for (const d of docs) {
+    if (d.scene !== null && d.scene > total) throw new DocError(`biblioteca/${d.file}: 'scene' vai de 1 a ${total} (os andares de conteudo/andares)`);
+  }
+  for (const s of series) {
+    if (s.scene !== null && s.scene > total) throw new DocError(`biblioteca/series.yml ('${s.id}'): 'scene' vai de 1 a ${total} (os andares de conteudo/andares)`);
+  }
   const seen = new Map<string, string>();
   for (const d of docs) {
     const other = seen.get(d.slug);

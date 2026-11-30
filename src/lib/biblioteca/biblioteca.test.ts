@@ -46,10 +46,10 @@ test("checkLibrary: slug repetido, série inexistente e parte repetida", () => {
   const series = parseSeries("- id: s1\n  title: Série 1\n");
   const a = parseDoc(doc("title: A\ndate: 2026-01-01\nseries: s1\npart: 1"), "a.md");
   const b = parseDoc(doc("title: B\ndate: 2026-01-01\nseries: s1\npart: 1"), "b.md");
-  assert.throws(() => checkLibrary([a, b], series), /duas partes 1/);
-  assert.throws(() => checkLibrary([a, { ...b, slug: "a", part: 2 }], series), /repetido/);
-  assert.throws(() => checkLibrary([{ ...a, series: "nada" }], series), DocError);
-  checkLibrary([a, { ...b, part: 2 }], series);
+  assert.throws(() => checkLibrary([a, b], series, 8), /duas partes 1/);
+  assert.throws(() => checkLibrary([a, { ...b, slug: "a", part: 2 }], series, 8), /repetido/);
+  assert.throws(() => checkLibrary([{ ...a, series: "nada" }], series, 8), DocError);
+  checkLibrary([a, { ...b, part: 2 }], series, 8);
 });
 
 test("publicação, ordem e séries", () => {
@@ -74,20 +74,33 @@ test("countWords e headingsOf ignoram código", () => {
   assert.deepEqual(headingsOf("## Um\ntexto\n```sh\n## não\n```\n### Dois ##\n#### fora"), ["Um", "Dois"]);
 });
 
-test("sceneOf: frontmatter > série > level > slug, sempre 1..8", () => {
+test("sceneOf: frontmatter > série > level > slug, sempre 1..total", () => {
   const base = { scene: null, series: null, level: null, slug: "qualquer" };
-  assert.equal(sceneOf({ ...base, scene: 6, series: "s", level: 2 }), 6);
-  assert.equal(sceneOf({ ...base, series: "s", level: 2 }), seriesScene({ id: "s", scene: null }));
-  assert.equal(sceneOf({ ...base, series: "s" }, { id: "s", scene: 7 }), 7);
+  assert.equal(sceneOf({ ...base, scene: 6, series: "s", level: 2 }, null, 8), 6);
+  assert.equal(sceneOf({ ...base, series: "s", level: 2 }, null, 8), seriesScene({ id: "s", scene: null }, 8));
+  assert.equal(sceneOf({ ...base, series: "s" }, { id: "s", scene: 7 }, 8), 7);
   assert.equal(parseSeries("- id: s\n  title: S\n  scene: 4\n")[0].scene, 4);
   assert.throws(() => parseSeries("- id: s\n  title: S\n  scene: 0\n"), /'scene'/);
-  assert.equal(sceneOf({ ...base, level: 2 }), 2);
+  assert.equal(sceneOf({ ...base, level: 2 }, null, 8), 2);
   for (const slug of ["a", "b", "ponteiros", "x-y-z"]) {
-    const n = sceneOf({ ...base, slug });
-    assert.ok(n >= 1 && n <= 8);
-    assert.equal(sceneOf({ ...base, slug }), n); // estável
+    const n = sceneOf({ ...base, slug }, null, 3);
+    assert.ok(n >= 1 && n <= 3);
+    assert.equal(sceneOf({ ...base, slug }, null, 3), n); // estável
   }
-  assert.throws(() => parseDoc(doc("title: A\ndate: 2026-01-01\nscene: 9"), "a.md"), /'scene'/);
+  assert.throws(() => parseDoc(doc("title: A\ndate: 2026-01-01\nscene: 0"), "a.md"), /'scene'/);
+});
+
+test("sceneOf: level acima do número de andares cai no sorteio", () => {
+  const n = sceneOf({ scene: null, series: null, level: 5, slug: "x" }, null, 3);
+  assert.ok(n >= 1 && n <= 3);
+});
+
+test("checkLibrary: scene acima do número de andares é erro", () => {
+  const d = parseDoc(doc("title: A\ndate: 2026-01-01\nscene: 4"), "a.md");
+  assert.throws(() => checkLibrary([d], [], 3), /'scene' vai de 1 a 3/);
+  checkLibrary([d], [], 4);
+  const s = parseSeries("- id: s\n  title: S\n  scene: 4\n");
+  assert.throws(() => checkLibrary([], s, 3), /'scene' vai de 1 a 3/);
 });
 
 test("slugify", () => {
