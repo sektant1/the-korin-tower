@@ -49,7 +49,7 @@ challenges/                    ← desafios (edite aqui)
   categories.yml               ← categorias e ordem do menu
   tracks.yml                   ← trilhas: listas ordenadas de slugs
   <categoria>/<slug>/
-    README.md                  ← frontmatter YAML + enunciado em Markdown
+    README.md                  ← frontmatter YAML + enunciado em Markdoc
     NOTES.md                   ← notas do professor (opcional)
     template.<ext>             ← código inicial, um por linguagem (só os imports necessários)
     solution.<ext>             ← solução de referência (opcional)
@@ -216,11 +216,11 @@ Outros comandos: `run` (stdin por pipe, `-i arquivo` ou o 1º teste), `push` (sa
    checker: exact             # ou: { type: ppm, tolerance: 2, maxBadRatio: 0.01 }
    order: 1                   # ordem dentro da categoria
    hints:
-     - "Primeira dica (Markdown)"
+     - "Primeira dica (Markdoc)"
      - "Segunda dica"
    ---
 
-   Enunciado em **Markdown**, com `código`, $fórmulas$ KaTeX e ![imagens](./assets/fig.svg).
+   Enunciado em **[Markdoc](https://markdoc.dev)** (Markdown + tags `{% %}`), com `código`, $fórmulas$ KaTeX e ![imagens](./assets/fig.svg). A sintaxe completa (callouts, título em bloco de código, `process=false`) está no post `biblioteca/bastidores/referencia-do-markdown.md`. O render é um só para enunciados, dicas e posts: `src/lib/render.ts`; `npm run verify` e o seed acusam Markdoc inválido.
    ```
 
 2. Adicione `template.<ext>` para cada linguagem (`c`, `cpp`, `rs`, `py`): só os imports que o desafio precisa e um `main` vazio. Se quiser, `solution.<ext>`, `NOTES.md` e `driver.<ext>` (um `main` oculto anexado ao código do jogador, para ele escrever só as funções; veja `challenges/c/tabela-hash`).
@@ -263,7 +263,7 @@ Textos do portal (mural de novidades e "Você sabia?") ficam em `src/lib/site-co
 - Tokens da CLI (`korin_...`) são guardados como sha256, mostrados uma única vez e revogáveis em `/conta`. Valem o mesmo que a sessão do dono; o navegador não os envia sozinho, então não há CSRF por essa via.
 - Server Functions do admin conferem `isAdmin` uma a uma; quem não é admin recebe 404. Cookies `SameSite=Lax`, e revelar dica é `POST`, então um link externo não gasta dicas de ninguém.
 - Dicas continuam públicas sem login (é um jogo entre convidados: dá para fugir da penalidade abrindo uma aba anônima).
-- O Markdown dos desafios é tratado como confiável (vem do repositório e, na Fase 2, do admin). HTML cru é descartado.
+- O Markdoc do conteúdo é tratado como confiável (vem do repositório e, na Fase 2, do admin). HTML cru não é interpretado: aparece como texto.
 - Guestbook e comentários **não** passam pelo Markdown: `src/lib/user-text.ts` quebra o texto em pedaços e o React desenha cada um como texto, então não existe HTML de usuário para sanitizar. Só contas escrevem, com limite de 5 mensagens por minuto; autor e admin apagam.
 - "Soluções dos outros" segue a regra da solução de referência. O placar de recordes é público, mas só mostra nome, linguagem e número.
 

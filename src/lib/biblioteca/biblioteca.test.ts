@@ -137,3 +137,8 @@ test("formatDay por idioma", () => {
   assert.equal(formatDay("2026-11-02"), "02/11/2026");
   assert.equal(formatDay("2026-11-02", "en"), "Nov 2, 2026");
 });
+
+test("parseDoc e a tradução acusam Markdoc inválido", () => {
+  assert.throws(() => parseDoc(doc('title: A\ndate: 2026-01-01') + '{% callout type="tip" %}\nsem fim', "a.md"), /biblioteca\/a\.md: Markdoc inválido \(linha \d+/);
+  assert.throws(() => parseDocTranslation("---\ntitle: A\n---\n{% foo %}\n", "a.en.md"), /biblioteca\/a\.en\.md: Markdoc inválido/);
+});

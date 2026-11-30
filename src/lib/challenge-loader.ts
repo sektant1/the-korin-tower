@@ -8,6 +8,7 @@ import YAML from "yaml";
 import type { CategoryText, ChallengeText, TrackText, Translations } from "../i18n/content";
 import { AndarError, type Andar } from "./andares";
 import { loadAndares } from "./andares-load";
+import { validarConteudo } from "./render";
 import { CHALLENGE_KINDS, LANGUAGES, isLanguageId, type Checker, type ChallengeKind, type LanguageId } from "./languages";
 
 export interface LoadedCategory {
@@ -58,6 +59,12 @@ export class ChallengeError extends Error {}
 
 export const SLUG_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
+/** Texto em Markdoc (enunciado, notas, dicas): erro de sintaxe barra o seed e o verify. */
+function checkMarkdoc(source: string, where: string) {
+  const errs = validarConteudo(source);
+  if (errs.length) throw new ChallengeError(`${where}: Markdoc inválido (${errs.join("; ")})`);
+}
+
 async function readOptional(file: string): Promise<string | null> {
   return existsSync(file) ? (await readFile(file, "utf8")).replace(/\r\n/g, "\n") : null;
 }
@@ -98,6 +105,9 @@ async function loadChallengeEn(dir: string, where: string, ptHints: string[]): P
     throw new ChallengeError(`${where}: README.en.md tem ${hints.length} dica(s), README.md tem ${ptHints.length}`);
   }
   if (!content.trim()) throw new ChallengeError(`${where}: README.en.md sem enunciado`);
+  checkMarkdoc(content, `${where}/README.en.md`);
+  hints.forEach((h, i) => checkMarkdoc(h, `${where}/README.en.md (dica ${i + 1})`));
+  if (notes !== null) checkMarkdoc(notes, `${where}/NOTES.en.md`);
   return { en: { title: fm.title.trim(), statement: content.trim(), notes: notes?.trim() ?? null, hints } };
 }
 
@@ -200,6 +210,10 @@ export async function loadChallenge(dir: string, repoRoot: string, ctx: { catego
   const { data: fm, content } = matter(readme);
   const meta = parseMeta(fm, where, ctx, { slug: path.basename(dir), category: path.basename(path.dirname(dir)) });
   const { languages: langs } = meta;
+  checkMarkdoc(content, `${where}/README.md`);
+  meta.hints.forEach((h, i) => checkMarkdoc(h, `${where}/README.md (dica ${i + 1})`));
+  const notes = (await readOptional(path.join(dir, "NOTES.md")))?.trim() ?? null;
+  if (notes !== null) checkMarkdoc(notes, `${where}/NOTES.md`);
 
   const templates: Partial<Record<LanguageId, string>> = {};
   const solutions: Partial<Record<LanguageId, string>> = {};
@@ -221,7 +235,7 @@ export async function loadChallenge(dir: string, repoRoot: string, ctx: { catego
   return {
     ...meta,
     statement: content.trim(),
-    notes: (await readOptional(path.join(dir, "NOTES.md")))?.trim() ?? null,
+    notes,
     templates,
     solutions,
     drivers,

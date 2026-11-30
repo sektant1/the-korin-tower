@@ -4,12 +4,19 @@ import matter from "gray-matter";
 import YAML from "yaml";
 import { DOC_KINDS, isDocKind, type DocKind } from "./kinds";
 import { pickScene } from "../andares";
+import { validarConteudo } from "../render";
 
 export { DOC_KINDS, formatDay, isDocKind, type DocKind } from "./kinds";
 
 export const DOC_SLUG_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
 export class DocError extends Error {}
+
+/** O corpo é Markdoc: erro de sintaxe barra o post no seed, no verify e na listagem. */
+function checkMarkdoc(body: string, where: string) {
+  const errs = validarConteudo(body);
+  if (errs.length) throw new DocError(`${where}: Markdoc inválido (${errs.join("; ")})`);
+}
 
 // Cenários são os andares do Registro (conteudo/andares): `total` é quantos existem.
 
@@ -81,6 +88,7 @@ export function parseDocTranslation(raw: string, file: string): DocText {
   if (typeof data.title !== "string" || !data.title.trim()) throw new DocError(`${where}: falta 'title'`);
   const body = content.replace(/^\s+/, "");
   if (!body.trim()) throw new DocError(`${where}: tradução sem texto`);
+  checkMarkdoc(body, where);
   return {
     title: data.title.trim(),
     description: typeof data.description === "string" ? data.description.trim() : "",
@@ -153,6 +161,7 @@ export function parseDoc(raw: string, file: string): Doc {
   if (scene !== null && (!Number.isInteger(scene) || scene < 1)) throw new DocError(`${where}: 'scene' deve ser o número de um andar (>= 1)`);
 
   const body = content.replace(/^\s+/, "");
+  checkMarkdoc(body, where);
   return {
     slug,
     title: data.title.trim(),
