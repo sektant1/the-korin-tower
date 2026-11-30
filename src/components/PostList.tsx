@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { useFormatter, useTranslations } from "next-intl";
 import type React from "react";
 import type { Post } from "@/lib/social";
 import { FLOORS, floorScene } from "@/lib/tower";
@@ -15,10 +16,11 @@ function authorHash(name: string): number {
 /** Cenário do cabeçalho: um dos andares da torre, também fixo por jogador. */
 const authorScene = (name: string) => floorScene((authorHash(name) % FLOORS) + 1);
 
-const WHEN = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short", timeZone: "America/Sao_Paulo" });
 
 /** Recados do guestbook e comentários: mesmo cartão, com botão de apagar para o autor e para admins. */
 export function PostList({ posts, onDelete, empty }: { posts: Post[]; onDelete(id: string): Promise<void>; empty: string }) {
+  const t = useTranslations("posts");
+  const format = useFormatter();
   if (!posts.length) return <p className="dim">{empty}</p>;
   return (
     <ul className="posts">
@@ -29,11 +31,11 @@ export function PostList({ posts, onDelete, empty }: { posts: Post[]; onDelete(i
             <Link href={`/jogador/${p.username}`} className="post-author">
               {p.username}
             </Link>
-            <time dateTime={p.createdAt.toISOString()}>{WHEN.format(p.createdAt)}</time>
+            <time dateTime={p.createdAt.toISOString()}>{format.dateTime(p.createdAt, { dateStyle: "short", timeStyle: "short" })}</time>
             {p.mine && (
               <form action={onDelete.bind(null, p.id)}>
-                <button type="submit" className="btn98 small" aria-label={`Apagar a mensagem de ${p.username}`}>
-                  Apagar
+                <button type="submit" className="btn98 small" aria-label={t("deleteLabel", { name: p.username })}>
+                  {t("delete")}
                 </button>
               </form>
             )}

@@ -16,7 +16,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ file: string }
   const { file } = await ctx.params;
   const type = TYPES[path.extname(file).toLowerCase()];
   // Nome simples apenas: nada de "..", barras ou caminhos absolutos.
-  if (!type || !/^[\w.-]+$/.test(file) || file.startsWith(".")) return new Response("não encontrado", { status: 404 });
+  if (!type || !/^[\w.-]+$/.test(file) || file.startsWith(".")) return new Response("not found", { status: 404 });
   try {
     const data = await readFile(path.join(LIBRARY_DIR, "assets", file));
     return new Response(data, {
@@ -29,6 +29,6 @@ export async function GET(_req: Request, ctx: { params: Promise<{ file: string }
       },
     });
   } catch {
-    return new Response("não encontrado", { status: 404 });
+    return new Response("not found", { status: 404 });
   }
 }

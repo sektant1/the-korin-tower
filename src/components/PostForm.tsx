@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useActionState, useEffect, useRef } from "react";
 
 export type PostState = { error?: string; ok?: number } | undefined;
@@ -15,6 +16,7 @@ interface Props {
 
 /** Caixa de texto do guestbook e dos comentários. Limpa sozinha quando o envio dá certo. */
 export function PostForm({ action, hidden, label, placeholder, max, submit }: Props) {
+  const t = useTranslations("posts");
   const [state, dispatch, pending] = useActionState(action, undefined);
   const form = useRef<HTMLFormElement>(null);
   useEffect(() => {
@@ -31,7 +33,7 @@ export function PostForm({ action, hidden, label, placeholder, max, submit }: Pr
         <textarea name="text" className="stdin98" rows={4} maxLength={max} placeholder={placeholder} required />
       </label>
       <p className="dim small">
-        Até {max} caracteres. <code>`código`</code>, <code>```bloco```</code>, <code>||spoiler||</code>.
+        {t.rich("help", { max, code: (chunks) => <code>{chunks}</code> })}
       </p>
       {state?.error && (
         <p className="out-warn" role="alert">

@@ -83,7 +83,7 @@ export function Playground() {
     const { code, restored } = drafts.open(start);
     if (start !== lang) setLang(start);
     if (code !== initialCode) setEditorText(code);
-    if (restored) flash("rascunho restaurado");
+    if (restored) flash("draft restored");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -91,8 +91,8 @@ export function Playground() {
     (explicit: boolean) => {
       const code = editor.current?.getValue() ?? "";
       void drafts.save(lang, code).then((r) => {
-        if (!r.ok) flash("E212: não foi possível salvar (storage bloqueado)");
-        else if (explicit) flash(`"${LANGUAGES[lang].file}" salvo (neste navegador)`);
+        if (!r.ok) flash("E212: couldn't save (storage blocked)");
+        else if (explicit) flash(`"${LANGUAGES[lang].file}" saved (in this browser)`);
       });
     },
     [drafts, flash, lang],
@@ -119,17 +119,17 @@ export function Playground() {
   const execute = useCallback(async () => {
     if (busy) return;
     save(false);
-    const running = `compilando e executando (${engineLabel(lang)})...`;
-    setOutput({ status: "running", label: lang === "python" && engine !== "ready" ? `loading: ${stage || "subindo o Python"}...` : running });
+    const running = `compiling and running (${engineLabel(lang)})...`;
+    setOutput({ status: "running", label: lang === "python" && engine !== "ready" ? `loading: ${stage || "starting Python"}...` : running });
     const source = editor.current?.getValue() ?? "";
     const { flags, rejected } = acceptsFlags(lang) ? sanitizeFlags(settings.flags[lang]) : { flags: [], rejected: [] };
     try {
       const r = await getBrowserRunner().run(source, lang, stdin, {
         timeLimitMs: TIME_LIMIT_MS,
         flags,
-        onPhase: (ph, detail) => setOutput({ status: "running", label: ph === "loading" ? `loading: ${detail ?? "subindo o Python"}...` : `${detail ?? running.slice(0, -3)}...` }),
+        onPhase: (ph, detail) => setOutput({ status: "running", label: ph === "loading" ? `loading: ${detail ?? "starting Python"}...` : `${detail ?? running.slice(0, -3)}...` }),
       });
-      const warnings = [...r.warnings, ...(rejected.length ? [`flags ignoradas (não permitidas): ${rejected.join(" ")}`] : [])];
+      const warnings = [...r.warnings, ...(rejected.length ? [`ignored flags (not allowed): ${rejected.join(" ")}`] : [])];
       setOutput({ status: "done", response: { mode: "run", compile: r.compile, run: r.tests[0] ? forDisplay(r.tests[0]) : null, warnings, wallMs: r.wallMs } });
     } catch (e) {
       setOutput({ status: "error", error: (e as Error).message });
@@ -153,7 +153,7 @@ export function Playground() {
         save(false);
         router.push("/desafios");
       },
-      hint: () => flash("o compilador não tem dicas"),
+      hint: () => flash("the compiler has no hints"),
       stdin: () => setTimeout(() => stdinRef.current?.focus()),
       output: () => outRef.current?.scrollIntoView({ block: "nearest" }),
       setTheme: (t: EditorTheme) => updateSettings({ editorTheme: t }),
@@ -174,23 +174,23 @@ export function Playground() {
     clearTimeout(saveTimer.current);
     void drafts.reset(lang);
     setEditorText(drafts.template(lang));
-    flash("template restaurado");
+    flash("template restored");
   };
 
   const jump = useCallback((line: number, col: number) => editor.current?.gotoLine(line, col), []);
   const codeLine = useCallback((n: number) => editor.current?.getValue().split("\n")[n - 1], []);
 
   const fkeys = [
-    { cmd: ":w", label: "Salvar", run: commands.save },
-    { cmd: ":run", label: "Executar", run: commands.run },
-    { cmd: ":stdin", label: "Entrada", run: commands.stdin },
-    { cmd: ":out", label: "Saída", run: commands.output },
-    { cmd: ":q", label: "Sair", run: commands.quit },
+    { cmd: ":w", label: "Save", run: commands.save },
+    { cmd: ":run", label: "Run", run: commands.run },
+    { cmd: ":stdin", label: "Input", run: commands.stdin },
+    { cmd: ":out", label: "Output", run: commands.output },
+    { cmd: ":q", label: "Quit", run: commands.quit },
   ];
 
   const editorPane = (
       <div className="ws-editor">
-        <div className="toolbar98" role="toolbar" aria-label="Ações do compilador">
+        <div className="toolbar98" role="toolbar" aria-label="Compiler actions">
           <label>
             Linguagem{" "}
             <select value={lang} onChange={(e) => switchLang(e.target.value as LanguageId)} className="select98">
@@ -202,9 +202,9 @@ export function Playground() {
             </select>
           </label>
           <button type="button" className="btn98 primary" onClick={() => execute()} disabled={busy} title=":run">
-            ▶ Executar
+            ▶ Run
           </button>
-          <button type="button" className="btn98" onClick={reset} disabled={busy} title="apaga o rascunho desta linguagem e volta ao template">
+          <button type="button" className="btn98" onClick={reset} disabled={busy} title="deletes this language's draft and goes back to the template">
             Reset
           </button>
           <label className="check98">
@@ -226,9 +226,9 @@ export function Playground() {
           onChange={onChange}
         />
 
-        <div className="fkeys" role="toolbar" aria-label="Comandos do editor">
+        <div className="fkeys" role="toolbar" aria-label="Editor commands">
           {fkeys.map((k) => (
-            <button key={k.cmd} type="button" className="fkey" onClick={k.run} title={`Digite ${k.cmd} no modo normal`}>
+            <button key={k.cmd} type="button" className="fkey" onClick={k.run} title={`Type ${k.cmd} in normal mode`}>
               <span className="fkey-cmd">{k.cmd}</span>
               <span className="fkey-label">{k.label}</span>
             </button>
@@ -239,7 +239,7 @@ export function Playground() {
   const ioPane = (
       <div className="ws-io">
         <label className="stdin-label" htmlFor="pg-stdin">
-          Entrada (stdin) <span className="stdin-hint">Ctrl+Enter executa · Esc volta ao editor</span>
+          Input (stdin) <span className="stdin-hint">Ctrl+Enter runs · Esc returns to the editor</span>
         </label>
         <textarea
           id="pg-stdin"
@@ -260,7 +260,7 @@ export function Playground() {
           spellCheck={false}
         />
         <div className="tab-out pg-out" ref={outRef}>
-          <OutputPanel state={output} checker="exact" language={lang} onJump={jump} codeLine={codeLine} idle=":run compila e executa com a entrada acima" />
+          <OutputPanel state={output} checker="exact" language={lang} onJump={jump} codeLine={codeLine} idle=":run compiles and runs with the input above" />
         </div>
       </div>
   );

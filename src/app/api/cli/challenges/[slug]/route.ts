@@ -10,7 +10,7 @@ import { getChallengeProgress } from "@/lib/progress";
 export async function GET(_req: Request, ctx: { params: Promise<{ slug: string }> }) {
   const { slug } = await ctx.params;
   const c = await getChallenge(slug);
-  if (!c) return NextResponse.json({ error: "desafio não encontrado" }, { status: 404 });
+  if (!c) return NextResponse.json({ error: "challenge not found" }, { status: 404 });
   const [user, daily] = await Promise.all([getCurrentUser(), getDaily()]);
   const progress = user ? await getChallengeProgress(user.id, c.id) : null;
   return NextResponse.json({

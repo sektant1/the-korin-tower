@@ -26,7 +26,7 @@ export interface CheckOptions {
 }
 
 /** Mensagem anexada quando só o prefixo foi conferido. */
-export const PARTIAL_NOTE = "saída cortada pelo runner: só o começo foi conferido";
+export const PARTIAL_NOTE = "output cut by the runner: only the beginning was checked";
 
 function prefixPassed(expected: string, actual: string): boolean {
   const exp = normalizeOutput(expected);
@@ -47,17 +47,17 @@ export function check(checker: Checker, expected: string, actual: string, opts: 
   try {
     exp = parsePpm(expected);
   } catch (e) {
-    return { passed: false, message: `saída esperada inválida: ${(e as Error).message}` };
+    return { passed: false, message: `invalid expected output: ${(e as Error).message}` };
   }
   try {
     act = opts.partial ? parsePpm(actual, { partial: true }) : parsePpm(actual);
   } catch (e) {
-    return { passed: false, message: `sua saída não é um PPM válido: ${(e as Error).message}` };
+    return { passed: false, message: `your output is not a valid PPM: ${(e as Error).message}` };
   }
   if (exp.width !== act.width || exp.height !== act.height) {
     return {
       passed: false,
-      message: `dimensões diferentes: esperado ${exp.width}x${exp.height}, obtido ${act.width}x${act.height}`,
+      message: `different dimensions: expected ${exp.width}x${exp.height}, got ${act.width}x${act.height}`,
     };
   }
   // Com saída parcial só existem `act.pixels` pixels inteiros; o resto fica de fora.
@@ -75,9 +75,9 @@ export function check(checker: Checker, expected: string, actual: string, opts: 
   if (ratio > checker.maxBadRatio) {
     return {
       passed: false,
-      message: `${bad} pixel(s) fora da tolerância (±${checker.tolerance}); máximo permitido ${(checker.maxBadRatio * 100).toFixed(2)}%`,
+      message: `${bad} pixel(s) outside tolerance (±${checker.tolerance}); maximum allowed ${(checker.maxBadRatio * 100).toFixed(2)}%`,
     };
   }
-  const notes = [bad ? `${bad} pixel(s) levemente diferentes (dentro do limite)` : "", opts.partial ? `${PARTIAL_NOTE} (${total} de ${exp.width * exp.height} pixels)` : ""].filter(Boolean);
+  const notes = [bad ? `${bad} pixel(s) slightly different (within the limit)` : "", opts.partial ? `${PARTIAL_NOTE} (${total} of ${exp.width * exp.height} pixels)` : ""].filter(Boolean);
   return { passed: true, message: notes.length ? notes.join("; ") : undefined };
 }

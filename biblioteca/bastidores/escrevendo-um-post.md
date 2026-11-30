@@ -1,6 +1,6 @@
 ---
-title: Escrevendo um post
-description: Onde ficam os arquivos, o que vai no frontmatter e como séries, rascunhos e agendamento funcionam.
+title: Writing a post
+description: Where the files live, what goes in the frontmatter, and how series, drafts and scheduling work.
 kind: guia
 series: bastidores
 part: 1
@@ -9,90 +9,97 @@ date: 2026-11-12
 draft: true
 ---
 
-Cada post da Biblioteca é um arquivo `.md` dentro da pasta `biblioteca/` do repositório. Não tem banco nem painel. O arquivo é o post, e ele entra no ar no próximo deploy.
+Every Library post is a `.md` file inside the repository's `biblioteca/` folder. There's no database and no admin panel. The file is the post, and it goes live on the next deploy.
 
-## Onde fica o arquivo
+## Where the file goes
 
-Qualquer `.md` dentro de `biblioteca/` (em qualquer subpasta) vira um post. As subpastas servem só para organizar; a URL vem do nome do arquivo:
+Any `.md` inside `biblioteca/` (in any subfolder) becomes a post. Subfolders are just for organizing; the URL comes from the file name:
 
-```text title="estrutura"
+```text title="layout"
 biblioteca/
-├── series.yml                     ← lista das séries
-├── assets/                        ← imagens
-│   └── pilha.png
-├── ponteiros/
-│   ├── 01-o-que-e-um-ponteiro.md  ← /biblioteca/01-o-que-e-um-ponteiro
-│   └── aritmetica.md
-└── referencia-gdb.md              ← /biblioteca/referencia-gdb
+├── series.yml                     ← list of series
+├── assets/                        ← images
+│   └── stack.png
+├── pointers/
+│   ├── 01-what-is-a-pointer.md    ← /biblioteca/01-what-is-a-pointer
+│   └── arithmetic.md
+└── gdb-reference.md               ← /biblioteca/gdb-reference
 ```
 
-Ficam de fora: `README.md`, arquivos começando com `_` (bom para anotações) e tudo dentro de `assets/`.
+Left out: `README.md`, files starting with `_` (good for notes) and everything inside `assets/`.
 
-> [!DICA] URL bonita
-> O nome do arquivo vira a URL. Para trocar sem renomear, use `slug: outro-nome` no frontmatter. Só minúsculas, números e hífens.
+> [!TIP] Pretty URLs
+> The file name becomes the URL. To change it without renaming, use `slug: another-name` in the frontmatter. Lowercase letters, numbers and hyphens only.
 
-## O frontmatter
+## The frontmatter
 
-O bloco entre `---` no topo do arquivo diz o que o post é:
+The block between `---` at the top of the file says what the post is:
 
-```yaml title="frontmatter completo"
+```yaml title="full frontmatter"
 ---
-title: Ponteiros sem medo           # obrigatório
-date: 2026-11-12                    # obrigatório (AAAA-MM-DD)
-description: Uma frase que aparece na lista e no feed.
+title: Pointers without fear        # required
+date: 2026-11-12                    # required (YYYY-MM-DD)
+description: One sentence shown in the list and in the feed.
 kind: tutorial                      # tutorial | guia | referencia | artigo
-series: ponteiros-na-unha           # id de uma série do series.yml
-part: 1                             # posição na série
-tags: [c, ponteiros, memoria]
-level: 2                            # 1 a 5 esferas do dragão
-challenges: [linked-list-generica]  # desafios para praticar
-updated: 2026-11-20                 # quando revisou
-draft: true                         # só admin vê
+series: pointers-by-hand            # id of a series in series.yml
+part: 1                             # position in the series
+tags: [c, pointers, memory]
+level: 2                            # 1 to 5 dragon balls
+challenges: [linked-list-generica]  # challenges to practice with
+updated: 2026-11-20                 # when you revised it
+draft: true                         # only admins see it
 ---
 ```
 
-| Campo | Para que serve |
+| Field | What it's for |
 | --- | --- |
-| `kind` | O selo colorido e o filtro do índice. Sem ele, vira `artigo`. |
-| `tags` | Filtro por tag e o "leia também" no fim de cada post. |
-| `level` | Mostra a dificuldade com esferas, na mesma escala dos desafios. |
-| `challenges` | Gera a caixa "Pratique na torre" e, na página do desafio, um link de volta em "Leitura recomendada". |
-| `updated` | Aparece como "atualizado em" e reordena o post para o topo da lista. |
+| `kind` | The colored badge and the index filter. Without it, the post is an `artigo` (article). |
+| `tags` | The tag filter and the "see also" box at the end of each post. |
+| `level` | Shows the difficulty with dragon balls, on the same scale as the challenges. |
+| `challenges` | Generates the "Practice in the tower" box and, on the challenge page, a link back under "Recommended reading". |
+| `updated` | Shows as "updated on" and moves the post to the top of the list. |
 
-### Os quatro tipos
+### The four kinds
 
-Tutorial é passo a passo, do zero até funcionar, para quem vai fazer junto. Guia resolve um problema específico, tipo "como depurar segfault com gdb". Referência é para consulta rápida, aquela página que fica aberta numa aba com tabelas, flags ou APIs. Artigo é o resto: explicação, história, opinião.
+A tutorial (`tutorial`) is step by step, from zero to working, for someone following along. A guide (`guia`) solves a specific problem, like "how to debug a segfault with gdb". A reference (`referencia`) is for quick lookup, the page that stays open in a tab with tables, flags or APIs. An article (`artigo`) is everything else: explanation, history, opinion.
 
-## Séries
+## Series
 
-Uma série é uma sequência de posts lidos em ordem. Declare a série uma vez em `biblioteca/series.yml`:
+A series is a sequence of posts read in order. Declare the series once in `biblioteca/series.yml`:
 
 ```yaml title="biblioteca/series.yml"
-- id: ponteiros-na-unha
+- id: pointers-by-hand
   title: Ponteiros na unha
   description: De endereço de memória a linked list genérica.
+  en:
+    title: Pointers by hand
+    description: From memory addresses to a generic linked list.
 ```
 
-E em cada post da série, `series: ponteiros-na-unha` e `part: 1`, `part: 2`... A lista de séries no índice, a página da série, o "parte 2 de 5", os botões de anterior/próxima e o progresso de leitura são gerados a partir disso.
+And in each post of the series, `series: pointers-by-hand` and `part: 1`, `part: 2`... The list of series in the index, the series page, the "part 2 of 5", the previous/next buttons and the reading progress are all generated from that.
 
-> [!NOTA]
-> A ordem das séries no índice é a ordem no `series.yml`. Série sem nenhum post publicado não aparece.
+> [!NOTE]
+> The order of the series in the index is the order in `series.yml`. A series with no published post doesn't show up.
 
-## Rascunho e agendamento
+## Languages
 
-- `draft: true`: o post só aparece para admin (e para todo mundo rodando `npm run dev`), com a faixa RASCUNHO.
-- `date` no futuro: o post fica escondido até o dia chegar (fuso de Brasília). Serve para agendar publicação.
+The site shows each reader their language (Portuguese in Brazil, English elsewhere, or whatever they pick in the header switch). A post is shown as written. To offer a second language, put a `post.en.md` next to `post.md`: its frontmatter only needs `title` (and optionally `description`), and its body replaces the original for English readers. Everything else (date, tags, series, slug) comes from the original. The `en:` block in `series.yml` does the same for series titles.
 
-Nenhum dos dois entra no feed RSS.
+## Drafts and scheduling
 
-## Conferindo antes do commit
+- `draft: true`: the post only shows up for admins (and for everyone running `npm run dev`), with the DRAFT banner.
+- `date` in the future: the post stays hidden until that day arrives (Brasília time zone). Use it to schedule a post.
+
+Neither goes into the RSS feed.
+
+## Checking before you commit
 
 ```sh
-npm run dev   # abra /biblioteca: rascunhos aparecem, texto atualiza ao salvar
-npm test      # carrega a pasta inteira e acusa frontmatter errado
+npm run dev   # open /biblioteca: drafts show up, text updates on save
+npm test      # loads the whole folder and flags bad frontmatter
 ```
 
-> [!CUIDADO] Erro de digitação derruba o índice
-> Um post com frontmatter inválido (série que não existe, `part` repetida, data errada) faz o índice mostrar o erro em vez da lista. O `npm test` pega isso antes do deploy.
+> [!WARNING] A typo takes down the index
+> A post with invalid frontmatter (a series that doesn't exist, a repeated `part`, a bad date) makes the index show the error instead of the list. `npm test` catches it before the deploy.
 
-O que dá para escrever dentro do texto está na [referência do Markdown](doc:referencia-do-markdown).
+What you can write inside the text is in the [Markdown reference](doc:referencia-do-markdown).

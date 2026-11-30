@@ -6,8 +6,12 @@ import { githubConfig } from "@/lib/auth/github";
 import { getCurrentUser, safeNext } from "@/lib/auth/session";
 import { LoginForm, RegisterForm } from "./AuthForms";
 import { PAGE_SCENES } from "@/lib/scenes";
+import { getTranslations } from "next-intl/server";
+import { authError, isAuthErrorCode } from "@/lib/auth/errors";
 
-export const metadata: Metadata = { title: "Entrar" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getTranslations("auth"))("metaTitle") };
+}
 
 type Props = {
   searchParams: Promise<{ next?: string; erro?: string; convite?: string }>;
@@ -18,45 +22,40 @@ export default async function LoginPage({ searchParams }: Props) {
   const target = safeNext(next);
   if (await getCurrentUser()) redirect(target);
   const github = githubConfig() !== null;
+  const t = await getTranslations("auth");
+  const errorText = isAuthErrorCode(erro) ? await authError(erro) : null;
 
   return (
     <>
       <PageBanner
-        title="ENTRAR"
+        title={t("title")}
         image={PAGE_SCENES.entrar}
-        lead="Com conta, seu progresso vai com você."
-        sub={
-          <>
-            Progresso e rascunhos salvos, soluções liberadas e nome no{" "}
-            <Link href="/hall-da-fama">Hall of Fame</Link>.
-          </>
-        }
+        lead={t("lead")}
+        sub={t.rich("sub", { link: (chunks) => <Link href="/hall-da-fama">{chunks}</Link> })}
       />
-      {erro && (
+      {errorText && (
         <p className="out-warn center" role="alert">
-          (!) {erro}
+          (!) {errorText}
         </p>
       )}
       <div className="two-col">
-        <Window title="Login">
+        <Window title={t("loginWindow")}>
           <LoginForm next={target} />
           {github && (
             <p className="auth-alt">
               <a href="/api/auth/github" className="btn98">
-                Entrar com GitHub
+                {t("github")}
               </a>
             </p>
           )}
         </Window>
-        <Window title="Cadastro">
-          <p className="dim small">
-            Cadastro só com convite. Peça o código a um admin.
-          </p>
+        <Window title={t("registerWindow")}>
+          <p className="dim small">{t("inviteOnly")}</p>
           <RegisterForm next={target} invite={convite ?? ""} />
           {github && (
             <form action="/api/auth/github" method="get" className="auth-alt">
               <label htmlFor="gh-invite" className="dim small">
-                Ou cadastre com GitHub, também com convite:
+                {t("githubInvite")}
               </label>
               <span className="auth-inline">
                 <input

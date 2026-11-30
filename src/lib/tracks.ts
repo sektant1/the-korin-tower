@@ -3,6 +3,7 @@ import { isScored } from "@/lib/tower";
 import { prisma } from "@/lib/db";
 import { TRACKS_ENABLED } from "@/lib/features";
 import type { ChallengeKind } from "@/lib/languages";
+import { challengeTr, getLocale, localizeCategory, localizeChallenge, localizeTrack } from "@/i18n/server";
 
 // Trilhas: vêm de challenges/tracks.yml pelo seed.
 // Todo passo conta para zerar (stdio pelos testes; shader e canvas pelos frames).
@@ -22,21 +23,29 @@ export interface Track {
   steps: TrackStep[];
 }
 
-async function withSteps(rows: { id: string; title: string; description: string; steps: unknown }[]): Promise<Track[]> {
+async function withSteps(rows: { id: string; title: string; description: string; steps: unknown; translations: unknown }[]): Promise<Track[]> {
+  const locale = await getLocale();
   const slugs = [...new Set(rows.flatMap((r) => r.steps as string[]))];
   const challenges = await prisma.challenge.findMany({
     where: { slug: { in: slugs } },
-    select: { slug: true, title: true, difficulty: true, kind: true, category: { select: { name: true } } },
+    select: {
+      slug: true,
+      title: true,
+      difficulty: true,
+      kind: true,
+      category: { select: { name: true, translations: true } },
+      translations: challengeTr(locale, "title"),
+    },
   });
-  const bySlug = new Map(challenges.map((c) => [c.slug, c]));
-  return rows.map((r) => ({
+  const bySlug = new Map(challenges.map((c) => [c.slug, { ...localizeChallenge(c), categoryName: localizeCategory(c.category, locale).name }]));
+  return rows.map((row) => localizeTrack(row, locale)).map((r) => ({
     id: r.id,
     title: r.title,
     description: r.description,
     // Um desafio apagado depois do seed some da trilha em vez de quebrar a página.
     steps: (r.steps as string[]).flatMap((slug) => {
       const c = bySlug.get(slug);
-      return c ? [{ slug, title: c.title, difficulty: c.difficulty, categoryName: c.category.name, scored: isScored({ kind: c.kind as ChallengeKind }) }] : [];
+      return c ? [{ slug, title: c.title, difficulty: c.difficulty, categoryName: c.categoryName, scored: isScored({ kind: c.kind as ChallengeKind }) }] : [];
     }),
   }));
 }

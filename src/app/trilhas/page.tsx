@@ -6,38 +6,41 @@ import { TRACKS_ENABLED } from "@/lib/features";
 import { TrackProgress } from "@/components/TrackProgress";
 import { listTracks } from "@/lib/tracks";
 import { PAGE_SCENES } from "@/lib/scenes";
+import { getTranslations } from "next-intl/server";
 
-export const metadata: Metadata = { title: "Trilhas" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getTranslations("tracks"))("metaTitle") };
+}
 
 export default async function TracksPage() {
   if (!TRACKS_ENABLED) return <TracksUnderConstruction />;
-  const tracks = await listTracks();
+  const [tracks, t] = await Promise.all([listTracks(), getTranslations("tracks")]);
   return (
     <>
       <PageBanner
-        title="TRILHAS"
+        title={t("title")}
         image={PAGE_SCENES.detonados}
-        lead="Listas de desafios para fazer em ordem, um assunto por trilha."
+        lead={t("lead")}
         stats={[
           {
             n: tracks.length,
-            label: tracks.length === 1 ? "trilha" : "trilhas",
+            label: t("statTracks", { n: tracks.length }),
           },
         ]}
       />
-      {tracks.length === 0 && <p className="dim">Nenhuma trilha ainda.</p>}
-      {tracks.map((t) => (
-        <Window key={t.id} title={`${t.title}.txt`}>
+      {tracks.length === 0 && <p className="dim">{t("none")}</p>}
+      {tracks.map((tr) => (
+        <Window key={tr.id} title={`${tr.title}.txt`}>
           <h2 className="track-title">
-            <Link href={`/trilhas/${t.id}`}>{t.title}</Link>
+            <Link href={`/trilhas/${tr.id}`}>{tr.title}</Link>
           </h2>
-          <p>{t.description}</p>
+          <p>{tr.description}</p>
           <TrackProgress
-            slugs={t.steps.filter((s) => s.scored).map((s) => s.slug)}
+            slugs={tr.steps.filter((s) => s.scored).map((s) => s.slug)}
           />
           <p>
-            <Link href={`/trilhas/${t.id}`} className="btn98 play">
-              ABRIR{" "}
+            <Link href={`/trilhas/${tr.id}`} className="btn98 play">
+              {t("open")}{" "}
               <span className="arrow" aria-hidden="true">
                 ►
               </span>

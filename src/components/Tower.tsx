@@ -4,10 +4,10 @@
 // a regra ser uma só (src/lib/tower.ts).
 import { TRACKS_ENABLED } from "@/lib/features";
 import Link from "next/link";
+import { useTranslations, type Messages } from "next-intl";
 import { createContext, useContext, useMemo, useSyncExternalStore, type ReactNode } from "react";
 import {
   FLOORS,
-  FLOOR_NAMES,
   NEED_PER_FLOOR,
   floorScene,
   currentFloor,
@@ -70,20 +70,29 @@ function useReady() {
   return account !== null || hydrated;
 }
 
+/** Nome do andar no idioma atual (Kame House, Torneio de Artes Marciais...). */
+export type FloorKey = keyof Messages["floorNames"];
+export function useFloorName() {
+  const t = useTranslations("floorNames");
+  return (n: number) => t(String(n) as FloorKey);
+}
+
 const href = (slug: string, trackId?: string | null) => `/desafio/${slug}${trackId ? `?trilha=${trackId}` : ""}`;
 
 /* ---------- sidebar ---------- */
 
 export function FloorNav() {
   const t = useTower();
+  const tr = useTranslations("tower");
+  const floorName = useFloorName();
   return (
     <ol className="floor-nav">
       {[...t.floors].reverse().map((f) => (
         <li key={f.n} className={f.open ? "open" : "locked"} aria-current={f.n === t.current ? "true" : undefined}>
           <Link href={`/desafios#andar-${f.n}`} style={floorScene(f.n)}>
             <span className="floor-nav-n">{f.n}</span>
-            <span className="floor-nav-name">{FLOOR_NAMES[f.n]}</span>
-            <span className="floor-nav-count">{f.total === 0 ? "em obras" : f.open ? `${f.solved}/${f.scored}` : "trancado"}</span>
+            <span className="floor-nav-name">{floorName(f.n)}</span>
+            <span className="floor-nav-count">{f.total === 0 ? tr("underConstruction") : f.open ? `${f.solved}/${f.scored}` : tr("locked")}</span>
           </Link>
         </li>
       ))}
@@ -94,6 +103,7 @@ export function FloorNav() {
 /** Caixa do jogador: andar atual, pontos, progresso no andar e esferas. */
 export function TowerPlayer() {
   const t = useTower();
+  const tr = useTranslations("tower");
   const account = useAccount();
   const here = t.floors[t.current - 1];
   const pct = here.scored ? Math.round((here.solved / here.scored) * 100) : 0;
@@ -102,11 +112,11 @@ export function TowerPlayer() {
     <div className="player-one">
       <dl className="p1-stats">
         <div>
-          <dt>Pontos</dt>
+          <dt>{tr("points")}</dt>
           <dd>{score}</dd>
         </div>
         <div>
-          <dt>Andar {t.current}</dt>
+          <dt>{tr("floorN", { n: t.current })}</dt>
           <dd>
             {here.solved}/{here.scored}
           </dd>
@@ -118,11 +128,11 @@ export function TowerPlayer() {
         aria-valuenow={pct}
         aria-valuemin={0}
         aria-valuemax={100}
-        aria-label={`Andar ${t.current}: ${here.solved} de ${here.scored} resolvidos`}
+        aria-label={tr("floorProgressLabel", { n: t.current, solved: here.solved, total: here.scored })}
       >
         <span style={{ width: `${pct}%` }} />
       </div>
-      {score > 8000 && <div className="over-8000">É MAIS DE 8000!</div>}
+      {score > 8000 && <div className="over-8000">{tr("over8000")}</div>}
       {TRACKS_ENABLED && <DragonBalls />}
     </div>
   );
@@ -131,22 +141,23 @@ export function TowerPlayer() {
 /** Esferas do Dragão: uma por trilha concluída. */
 export function DragonBalls() {
   const t = useTower();
+  const tr = useTranslations("tower");
   const total = Math.max(1, t.data.tracks.length);
   const found = Math.min(total, t.balls);
   return (
     <div className="dragon-balls">
-      <div className="balls" role="img" aria-label={`${found} de ${total} esferas`}>
+      <div className="balls" role="img" aria-label={tr("ballsLabel", { found, total })}>
         {Array.from({ length: total }, (_, i) => (
           <Gif key={i} gif={GIFS.sphere} height={22} className={i < found ? "ball on" : "ball"} />
         ))}
       </div>
       {found < total ? (
         <p className="balls-text">
-          {found}/{total} esferas · <Link href="/trilhas">trilhas</Link>
+          {tr("ballsCount", { found, total })} · <Link href="/trilhas">{tr("tracksLink")}</Link>
         </p>
       ) : (
         <p className="balls-text wish">
-          Shenlong apareceu! Faça seu pedido no <Link href="/guestbook">guestbook</Link>.
+          {tr.rich("wish", { link: (chunks) => <Link href="/guestbook">{chunks}</Link> })}
         </p>
       )}
     </div>
@@ -163,10 +174,12 @@ export function FloorBackdrop() {
 
 /** Faixa com o cenário de um andar (cabeçalho de seção, topo do enunciado). */
 export function FloorStrip({ n, children, className }: { n: number; children?: ReactNode; className?: string }) {
+  const tr = useTranslations("tower");
+  const floorName = useFloorName();
   return (
     <div className={`floor-strip ${className ?? ""}`} style={floorScene(n)}>
-      <span className="floor-strip-n">ANDAR {n}</span>
-      <span className="floor-strip-name">{FLOOR_NAMES[n]}</span>
+      <span className="floor-strip-n">{tr("floorCaps", { n })}</span>
+      <span className="floor-strip-name">{floorName(n)}</span>
       {children}
     </div>
   );
@@ -175,6 +188,7 @@ export function FloorStrip({ n, children, className }: { n: number; children?: R
 /** Cartão "continuar": o que fazer agora, com um botão só. */
 export function ContinueCard() {
   const t = useTower();
+  const tr = useTranslations("tower");
   const next = t.next();
   const c = next ? t.find(next.slug) : null;
   const track = next?.trackId ? t.data.tracks.find((x) => x.id === next.trackId) : null;
@@ -182,30 +196,29 @@ export function ContinueCard() {
   if (!c) {
     return (
       <div className="continue">
-        <p className="continue-kicker">A TORRE</p>
-        <p className="continue-title">Você fez tudo que está aberto.</p>
-        <p className="dim">Novos desafios entram de tempos em tempos. Até lá, o compilador e o guestbook ficam abertos.</p>
+        <p className="continue-kicker">{tr("kicker")}</p>
+        <p className="continue-title">{tr("allDone")}</p>
+        <p className="dim">{tr("allDoneHint")}</p>
       </div>
     );
   }
   return (
     <div className="continue">
       <p className="continue-kicker">
-        {arcade(fresh ? "COMECE AQUI" : track ? `CONTINUAR · ${track.title}` : `ANDAR ${t.current} · PROXIMO`)}
+        {arcade(fresh ? tr("startHere") : track ? tr("continueTrack", { track: track.title }) : tr("floorNext", { n: t.current }))}
       </p>
       <p className="continue-title">{c.title}</p>
       <p className="continue-meta">
-        <Difficulty level={c.difficulty} /> · {c.categoryName} · Andar {floorOf(c)}
+        <Difficulty level={c.difficulty} /> · {c.categoryName} · {tr("floorN", { n: floorOf(c) })}
       </p>
       <p>
         <Link href={href(c.slug, next!.trackId)} className="btn-start">
-          {fresh ? "COMEÇAR" : "CONTINUAR"} <span className="arrow" aria-hidden="true">►</span>
+          {fresh ? tr("start") : tr("continue")} <span className="arrow" aria-hidden="true">►</span>
         </Link>
       </p>
       {fresh && (
         <p className="continue-how">
-          Leia o enunciado, escreva o código no editor e mande <kbd>:submit</kbd>. Passou nos testes, subiu um degrau. {NEED_PER_FLOOR} desafios por
-          andar abrem o andar de cima.
+          {tr.rich("howTo", { need: NEED_PER_FLOOR, kbd: (chunks) => <kbd>{chunks}</kbd> })}
         </p>
       )}
     </div>
@@ -215,13 +228,15 @@ export function ContinueCard() {
 /** Mapa da torre: do topo à base, com o estado de cada andar. */
 export function TowerMap() {
   const t = useTower();
+  const tr = useTranslations("tower");
+  const floorName = useFloorName();
   return (
     <div className="tower">
       {/* eslint-disable-next-line @next/next/no-img-element -- recorte do cenário da Torre de Karin */}
       <img src="/assets/dragon-ball-gifs/korin-tower.png" alt="" className="tower-sky" aria-hidden="true" />
       <div className="tower-roof" aria-hidden="true" />
       <div className="tower-karin">
-        <span className="floor-n">KARIN</span> Mestre Karin e a água sagrada
+        <span className="floor-n">KARIN</span> {tr("karin")}
       </div>
       <ol className="tower-floors" reversed>
         {[...t.floors].reverse().map((f) => {
@@ -231,15 +246,15 @@ export function TowerMap() {
           return (
             <li key={f.n} className={`tfloor ${state} ${f.n === t.current ? "here" : ""}`} style={floorScene(f.n)}>
               <span className="floor-n">
-                ANDAR
+                {tr("floorWord")}
                 <b>{f.n}</b>
               </span>
               <span className="tfloor-main">
                 {state === "obras" ? (
-                  <span className="tfloor-name">{FLOOR_NAMES[f.n]}</span>
+                  <span className="tfloor-name">{floorName(f.n)}</span>
                 ) : (
                   <Link href={`/desafios#andar-${f.n}`} className="tfloor-name">
-                    {FLOOR_NAMES[f.n]}
+                    {floorName(f.n)}
                   </Link>
                 )}
                 {state === "open" && (
@@ -249,24 +264,24 @@ export function TowerMap() {
                 )}
               </span>
               <span className="tfloor-status">
-                {state === "obras" && <span className="tfloor-obras">EM OBRAS</span>}
+                {state === "obras" && <span className="tfloor-obras">{tr("underConstructionCaps")}</span>}
                 {state === "open" && `${f.solved}/${f.scored}`}
                 {state === "locked" && (
                   <>
                     <span className="tfloor-lock" aria-hidden="true">
                       ▬
                     </span>{" "}
-                    faltam {below?.missingForNext ?? 0} no andar {f.n - 1}
+                    {tr("missingOnFloor", { missing: below?.missingForNext ?? 0, floor: f.n - 1 })}
                   </>
                 )}
-                {f.n === t.current && <span className="floor-you">você</span>}
+                {f.n === t.current && <span className="floor-you">{tr("you")}</span>}
               </span>
             </li>
           );
         })}
       </ol>
       <div className="tower-ground">
-        <span className="floor-n">TERREO</span> entrada da torre
+        <span className="floor-n">{tr("groundFloor")}</span> {tr("entrance")}
       </div>
     </div>
   );
@@ -276,20 +291,23 @@ export function TowerMap() {
 
 export function FloorHeading({ n }: { n: number }) {
   const t = useTower();
+  const tr = useTranslations("tower");
+  const floorName = useFloorName();
   const f = t.floors[n - 1];
   const below = t.floors[n - 2];
   return (
     <div className={`floor-head ${f.open ? "open" : "locked"} ${f.total === 0 ? "obras" : ""}`} style={floorScene(n)}>
       <h2 id={`andar-${n}`} className="floor-title">
-        <span className="floor-strip-n">ANDAR {n}</span>
-        {FLOOR_NAMES[n]}
+        <span className="floor-strip-n">{tr("floorCaps", { n })}</span>
+        {floorName(n)}
       </h2>
       <span className="floor-status">
         {f.total === 0
-          ? "em obras"
+          ? tr("underConstruction")
           : f.open
-            ? `${f.solved}/${f.scored} resolvidos${f.missingForNext > 0 && n < FLOORS ? ` · mais ${f.missingForNext} para abrir o andar ${n + 1}` : ""}`
-            : `trancado · resolva mais ${below?.missingForNext ?? 0} no andar ${n - 1}`}
+            ? tr("floorSolved", { solved: f.solved, total: f.scored }) +
+              (f.missingForNext > 0 && n < FLOORS ? tr("moreToOpen", { missing: f.missingForNext, next: n + 1 }) : "")
+            : tr("lockedSolveMore", { missing: below?.missingForNext ?? 0, floor: n - 1 })}
       </span>
     </div>
   );
@@ -307,6 +325,7 @@ export interface CardProps {
 
 export function ChallengeCard(c: CardProps) {
   const t = useTower();
+  const tr = useTranslations("tower");
   const ready = useReady();
   const state = t.progress[c.slug];
   const open = t.isOpen(c.slug);
@@ -314,15 +333,15 @@ export function ChallengeCard(c: CardProps) {
   return (
     <li className={`cartridge ${open ? "" : "locked"} ${next ? "next" : ""}`}>
       <div className="cart-label">
-        <span className="cart-stage">Andar {floorOf(c)}</span>
+        <span className="cart-stage">{tr("cardFloor", { n: floorOf(c) })}</span>
         {state === "solved" ? (
           <span className="badge-clear">CLEAR</span>
         ) : state === "gaveup" ? (
-          <span className="badge-gaveup">DESISTIU</span>
+          <span className="badge-gaveup">{tr("badgeGaveUp")}</span>
         ) : next ? (
-          <span className="badge-next">PROXIMO</span>
+          <span className="badge-next">{tr("badgeNext")}</span>
         ) : !open ? (
-          <span className="badge-locked">TRANCADO</span>
+          <span className="badge-locked">{tr("badgeLocked")}</span>
         ) : null}
       </div>
       <h3 className="cart-title">
@@ -332,7 +351,7 @@ export function ChallengeCard(c: CardProps) {
       <p className="cart-meta">
         {/* só as linguagens; a categoria (Computação Gráfica, Game Dev...) já é a seção da página */}
         {languageList(c.languages)}
-        {c.kind !== "stdio" && " · roda no navegador, não conta andar"}
+        {c.kind !== "stdio" && tr("browserOnly")}
       </p>
       <p className="tags">
         {c.tags.map((tag) => (
@@ -341,8 +360,8 @@ export function ChallengeCard(c: CardProps) {
           </span>
         ))}
       </p>
-      <Link href={`/desafio/${c.slug}`} className="btn98 play" aria-label={`${open ? "Jogar" : "Ver"} ${c.title}`}>
-        {state === "solved" ? "REVER" : open ? "JOGAR" : "VER"} <span className="arrow" aria-hidden="true">►</span>
+      <Link href={`/desafio/${c.slug}`} className="btn98 play" aria-label={tr(open ? "playLabel" : "viewLabel", { title: c.title })}>
+        {state === "solved" ? tr("review") : open ? tr("play") : tr("view")} <span className="arrow" aria-hidden="true">►</span>
       </Link>
     </li>
   );
@@ -353,6 +372,7 @@ export function ChallengeCard(c: CardProps) {
 /** Tranca o editor quando o andar ainda não abriu; o enunciado continua visível. */
 export function ChallengeGate({ slug, children }: { slug: string; children: ReactNode }) {
   const t = useTower();
+  const tr = useTranslations("tower");
   const ready = useReady();
   const lock = ready ? t.lock(slug) : null;
   if (!lock) return <>{children}</>;
@@ -361,15 +381,21 @@ export function ChallengeGate({ slug, children }: { slug: string; children: Reac
   return (
     <div className="gate window98" id="editor">
       <div className="title-bar">
-        <span>andar {lock.floor} trancado</span>
+        <span>{tr("gateTitle", { n: lock.floor })}</span>
       </div>
       <div className="window-body">
         <FloorStrip n={lock.floor} className="gate-scene">
           <Gif gif={GIFS.piccolo} height={110} className="gate-guard" />
         </FloorStrip>
         <p>
-          Este desafio fica no <b>andar {lock.floor}</b>. Para subir até aqui, resolva mais <b>{lock.missing}</b> do andar {lock.from} (
-          {from.solved}/{from.scored} feitos).
+          {tr.rich("gateText", {
+            floor: lock.floor,
+            missing: lock.missing,
+            from: lock.from,
+            solved: from.solved,
+            total: from.scored,
+            b: (chunks) => <b>{chunks}</b>,
+          })}
         </p>
         {suggestions.length > 0 && (
           <ul className="gate-list">
@@ -380,7 +406,7 @@ export function ChallengeGate({ slug, children }: { slug: string; children: Reac
             ))}
           </ul>
         )}
-        <p className="dim small">Atalhos: o próximo passo de uma trilha e o desafio do dia abrem mesmo com o andar trancado.</p>
+        <p className="dim small">{tr("gateShortcuts")}</p>
       </div>
     </div>
   );
@@ -389,6 +415,7 @@ export function ChallengeGate({ slug, children }: { slug: string; children: Reac
 /** Barra da trilha no topo da página do desafio. */
 export function TrackBar({ trackId, current }: { trackId: string; current: string }) {
   const t = useTower();
+  const tr = useTranslations("tower");
   const track = t.data.tracks.find((x) => x.id === trackId);
   if (!track) return null;
   const i = track.steps.indexOf(current);
@@ -396,11 +423,11 @@ export function TrackBar({ trackId, current }: { trackId: string; current: strin
   const prev = track.steps[i - 1];
   const after = track.steps[i + 1];
   return (
-    <nav className="track-bar" aria-label={`Trilha ${track.title}`}>
+    <nav className="track-bar" aria-label={tr("trackLabel", { title: track.title })}>
       <Link href={`/trilhas/${track.id}`} className="track-bar-title">
         {track.title}
       </Link>
-      <ol className="track-dots" aria-label={`passo ${i + 1} de ${track.steps.length}`}>
+      <ol className="track-dots" aria-label={tr("stepOf", { n: i + 1, total: track.steps.length })}>
         {track.steps.map((s, k) => {
           const c = t.find(s);
           return (
@@ -413,8 +440,8 @@ export function TrackBar({ trackId, current }: { trackId: string; current: strin
         })}
       </ol>
       <span className="track-bar-nav">
-        {prev && <Link href={href(prev, track.id)}>◄ anterior</Link>}
-        {after && <Link href={href(after, track.id)}>próximo ►</Link>}
+        {prev && <Link href={href(prev, track.id)}>{tr("previous")}</Link>}
+        {after && <Link href={href(after, track.id)}>{tr("next")}</Link>}
       </span>
     </nav>
   );
@@ -423,19 +450,20 @@ export function TrackBar({ trackId, current }: { trackId: string; current: strin
 /** Depois de resolver: para onde ir. Fica no alto do painel de saída. */
 export function NextStepBar({ slug, trackId }: { slug: string; trackId: string | null }) {
   const t = useTower();
+  const tr = useTranslations("tower");
   if (t.progress[slug] !== "solved") return null;
   const next: NextStep | null = t.next({ trackId, after: slug });
   const c = next ? t.find(next.slug) : null;
   const floorNow = t.current;
   return (
     <div className="next-bar">
-      <span className="next-bar-state">resolvido</span>
+      <span className="next-bar-state">{tr("solved")}</span>
       {c ? (
         <Link href={href(c.slug, next!.trackId)} className="btn98 small">
-          próximo: {c.title} <span className="arrow" aria-hidden="true">►</span>
+          {tr("nextChallenge", { title: c.title })} <span className="arrow" aria-hidden="true">►</span>
         </Link>
       ) : (
-        <span className="dim">nada mais aberto por enquanto · andar {floorNow}</span>
+        <span className="dim">{tr("nothingOpen", { n: floorNow })}</span>
       )}
     </div>
   );

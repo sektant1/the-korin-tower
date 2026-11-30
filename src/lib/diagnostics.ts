@@ -141,17 +141,17 @@ export interface RuntimeExplanation {
 }
 
 const SIGNALS: Record<number, [string, string]> = {
-  4: ["instrução ilegal (SIGILL)", "costuma ser um caminho que não retorna valor numa função que deveria, ou __builtin_unreachable alcançado"],
-  6: ["abortado (SIGABRT)", "um assert falhou ou a libc detectou corrupção de memória (double free, free inválido)"],
-  7: ["erro de barramento (SIGBUS)", "acesso a memória desalinhada ou mapeamento inválido"],
-  8: ["exceção aritmética (SIGFPE)", "divisão inteira por zero (ou INT_MIN / -1)"],
-  9: ["processo morto (SIGKILL)", "memória demais ou o tempo acabou"],
-  11: ["segmentation fault (SIGSEGV)", "acesso inválido à memória: ponteiro nulo ou solto, índice fora do vetor, ou recursão profunda demais (estouro de pilha)"],
-  13: ["pipe quebrado (SIGPIPE)", "escreveu num pipe que ninguém lê"],
-  25: ["saída grande demais (SIGXFSZ)", "o programa escreveu mais do que o limite"],
+  4: ["illegal instruction (SIGILL)", "usually a path that returns no value in a function that should, or __builtin_unreachable reached"],
+  6: ["aborted (SIGABRT)", "an assert failed or libc detected memory corruption (double free, invalid free)"],
+  7: ["bus error (SIGBUS)", "misaligned memory access or invalid mapping"],
+  8: ["arithmetic exception (SIGFPE)", "integer division by zero (or INT_MIN / -1)"],
+  9: ["process killed (SIGKILL)", "too much memory or time ran out"],
+  11: ["segmentation fault (SIGSEGV)", "invalid memory access: null or dangling pointer, index out of bounds, or recursion too deep (stack overflow)"],
+  13: ["broken pipe (SIGPIPE)", "wrote to a pipe nobody reads"],
+  25: ["output too large (SIGXFSZ)", "the program wrote more than the limit"],
 };
 
-/** Por que o programa terminou com erro, em português. */
+/** Por que o programa terminou com erro (em inglês, como todo o console). */
 export function explainRuntime(language: LanguageId, exitCode: number | null, stderr: string): RuntimeExplanation | null {
   if (exitCode === 0 || exitCode === null) return null;
 
@@ -172,7 +172,7 @@ export function explainRuntime(language: LanguageId, exitCode: number | null, st
       const name = PY_EXC.exec(last.trim())![1];
       return { title: last.trim(), hint: PY_HINTS[name], file, line };
     }
-    return { title: `saiu com código ${exitCode}`, file, line };
+    return { title: `exited with code ${exitCode}`, file, line };
   }
 
   if (language === "rust") {
@@ -180,40 +180,40 @@ export function explainRuntime(language: LanguageId, exitCode: number | null, st
     // index out of bounds: the len is 3 but the index is 7
     const m = /panicked at ([\w./-]+\.rs):(\d+):(\d+):\n(.*)/.exec(stderr);
     if (m) return { title: `panic: ${m[4]}`, hint: RUST_HINT(m[4]), file: m[1], line: Number(m[2]), col: Number(m[3]) };
-    if (/stack overflow/.test(stderr)) return { title: "estouro de pilha", hint: "recursão profunda demais (ou sem caso base)" };
+    if (/stack overflow/.test(stderr)) return { title: "stack overflow", hint: "recursion too deep (or no base case)" };
   }
 
   if (exitCode > 128 && SIGNALS[exitCode - 128]) {
     const [title, hint] = SIGNALS[exitCode - 128];
     // C/C++: o assert diz onde foi. "main: main.c:12: soma: Assertion `x > 0' failed."
     const a = /([\w./-]+\.(?:c|cpp)):(\d+): .*Assertion `(.*)' failed/.exec(stderr);
-    if (a) return { title: `assert falhou: ${a[3]}`, file: a[1], line: Number(a[2]) };
-    if (/free\(\): |double free|malloc\(\): |corrupted/.test(stderr)) return { title, hint: "a libc detectou corrupção do heap: double free, free de ponteiro inválido ou escrita fora do bloco alocado" };
+    if (a) return { title: `assert failed: ${a[3]}`, file: a[1], line: Number(a[2]) };
+    if (/free\(\): |double free|malloc\(\): |corrupted/.test(stderr)) return { title, hint: "libc detected heap corruption: double free, free of an invalid pointer, or a write outside the allocated block" };
     return { title, hint };
   }
-  return { title: `saiu com código ${exitCode}`, hint: language === "c" || language === "cpp" ? "o main retornou diferente de 0 (ou exit() com erro)" : undefined };
+  return { title: `exited with code ${exitCode}`, hint: language === "c" || language === "cpp" ? "main returned non-zero (or exit() with an error)" : undefined };
 }
 
 const PY_HINTS: Record<string, string> = {
-  ZeroDivisionError: "divisão (ou %) por zero",
-  IndexError: "índice fora da lista: confira os limites do laço",
-  KeyError: "chave que não existe no dicionário: use .get() ou confira antes",
-  ValueError: "conversão inválida, ex.: int() de um texto que não é número (sobrou espaço ou linha vazia?)",
-  TypeError: "operação entre tipos incompatíveis, ex.: somar str com int",
-  NameError: "nome não definido: erro de digitação ou variável usada antes de existir",
-  AttributeError: "o objeto não tem esse método ou atributo",
-  RecursionError: "recursão profunda demais: falta caso base, ou troque por um laço",
-  EOFError: "input() sem mais linhas: o programa leu mais do que a entrada tem",
-  UnboundLocalError: "variável local usada antes da atribuição (faltou global/nonlocal?)",
-  MemoryError: "memória demais",
-  OverflowError: "número grande demais para a operação (float)",
+  ZeroDivisionError: "division (or %) by zero",
+  IndexError: "list index out of range: check the loop bounds",
+  KeyError: "key not in the dictionary: use .get() or check first",
+  ValueError: "invalid conversion, e.g. int() of text that isn't a number (leftover space or empty line?)",
+  TypeError: "operation between incompatible types, e.g. adding str and int",
+  NameError: "name not defined: a typo or a variable used before it exists",
+  AttributeError: "the object has no such method or attribute",
+  RecursionError: "recursion too deep: missing base case, or switch to a loop",
+  EOFError: "input() with no more lines: the program read more than the input has",
+  UnboundLocalError: "local variable used before assignment (missing global/nonlocal?)",
+  MemoryError: "too much memory",
+  OverflowError: "number too large for the operation (float)",
 };
 
 function RUST_HINT(msg: string): string | undefined {
-  if (/index out of bounds/.test(msg)) return "índice fora do vetor: confira os limites (use .get() para checar)";
-  if (/called `Option::unwrap\(\)` on a `None`/.test(msg)) return "unwrap() num None: o valor não existia";
-  if (/called `Result::unwrap\(\)` on an `Err`/.test(msg)) return "unwrap() num Err: a operação falhou (parse de número? linha vazia?)";
-  if (/attempt to (add|subtract|multiply).*overflow/.test(msg)) return "overflow aritmético (em debug o Rust confere): use um tipo maior ou wrapping_*";
-  if (/attempt to divide by zero/.test(msg)) return "divisão por zero";
+  if (/index out of bounds/.test(msg)) return "index out of bounds: check the limits (use .get() to check)";
+  if (/called `Option::unwrap\(\)` on a `None`/.test(msg)) return "unwrap() on a None: the value didn't exist";
+  if (/called `Result::unwrap\(\)` on an `Err`/.test(msg)) return "unwrap() on an Err: the operation failed (number parse? empty line?)";
+  if (/attempt to (add|subtract|multiply).*overflow/.test(msg)) return "arithmetic overflow (Rust checks in debug): use a larger type or wrapping_*";
+  if (/attempt to divide by zero/.test(msg)) return "division by zero";
   return undefined;
 }

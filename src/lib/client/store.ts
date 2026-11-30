@@ -5,14 +5,8 @@
 import { useSyncExternalStore } from "react";
 
 export type EditorTheme = "vim" | "noite" | "fosforo" | "ambar" | "turbo" | "win98";
-export const EDITOR_THEMES: { id: EditorTheme; label: string }[] = [
-  { id: "vim", label: "Vim (padrão: colorscheme default do vim)" },
-  { id: "noite", label: "Noite (mais legível)" },
-  { id: "fosforo", label: "Fósforo verde" },
-  { id: "ambar", label: "Âmbar" },
-  { id: "turbo", label: "Turbo C++ azul" },
-  { id: "win98", label: "Windows 98" },
-];
+/** Rótulos traduzidos em messages (settings.themes.<id>). */
+export const EDITOR_THEMES: { id: EditorTheme }[] = [{ id: "vim" }, { id: "noite" }, { id: "fosforo" }, { id: "ambar" }, { id: "turbo" }, { id: "win98" }];
 
 export interface Settings {
   vim: boolean;
@@ -27,7 +21,7 @@ export interface Settings {
 export const DEFAULT_SETTINGS: Settings = {
   vim: true,
   editorTheme: "vim",
-  vimrc: '" mapeamentos simples, um por linha\n" imap jj <Esc>\n',
+  vimrc: '" simple mappings, one per line\n" imap jj <Esc>\n',
   sanity: false,
   starTrail: false,
   fontSize: 15,

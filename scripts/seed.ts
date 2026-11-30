@@ -18,14 +18,28 @@ async function main() {
   }
 
   for (const c of challenges) {
-    const { tests, category, ...rest } = c;
+    const { tests, category, translations, ...rest } = c;
     const data = { ...rest, categoryId: category };
+    const langs = Object.entries(translations).flatMap(([locale, t]) => (t ? [{ locale, ...t }] : []));
     await prisma.$transaction(async (tx) => {
       const saved = await tx.challenge.upsert({ where: { slug: c.slug }, create: data, update: data });
       await tx.testCase.deleteMany({ where: { challengeId: saved.id } });
       await tx.testCase.createMany({ data: tests.map((t) => ({ ...t, challengeId: saved.id })) });
+      // Traduções espelham os arquivos: README.en.md removido = tradução removida.
+      await tx.challengeTranslation.deleteMany({ where: { challengeId: saved.id } });
+      await tx.challengeTranslation.createMany({
+        data: langs.map((t) => ({
+          challengeId: saved.id,
+          locale: t.locale,
+          title: t.title ?? c.title,
+          statement: t.statement ?? c.statement,
+          notes: t.notes ?? null,
+          hints: t.hints ?? c.hints,
+        })),
+      });
     });
-    console.log(`✔ ${c.slug} (${tests.filter((t) => !t.hidden).length} públicos, ${tests.filter((t) => t.hidden).length} ocultos)`);
+    const tr = langs.length ? ` [${langs.map((t) => t.locale).join(", ")}]` : "";
+    console.log(`✔ ${c.slug} (${tests.filter((t) => !t.hidden).length} públicos, ${tests.filter((t) => t.hidden).length} ocultos)${tr}`);
   }
 
   // Trilhas espelham tracks.yml: as que saíram do arquivo somem do banco.

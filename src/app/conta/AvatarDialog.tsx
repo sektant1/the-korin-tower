@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useEffect, useRef, type ReactNode } from "react";
 import { AvatarPicker, type AvatarOption } from "./AvatarPicker";
 
@@ -8,6 +9,7 @@ import { AvatarPicker, type AvatarOption } from "./AvatarPicker";
  * de conquista.
  */
 export function AvatarDialog({ options, current, children }: { options: AvatarOption[]; current: string; children: ReactNode }) {
+  const t = useTranslations("account");
   const ref = useRef<HTMLDialogElement>(null);
   const open = () => ref.current?.showModal();
   const close = () => ref.current?.close();
@@ -23,9 +25,9 @@ export function AvatarDialog({ options, current, children }: { options: AvatarOp
 
   return (
     <>
-      <button type="button" id="avatar" className="profile-avatar-btn" onClick={open} title="Trocar avatar">
+      <button type="button" id="avatar" className="profile-avatar-btn" onClick={open} title={t("changeAvatar")}>
         {children}
-        <span className="btn98 small">Trocar avatar</span>
+        <span className="btn98 small">{t("changeAvatar")}</span>
       </button>
       <dialog
         ref={ref}
@@ -38,8 +40,8 @@ export function AvatarDialog({ options, current, children }: { options: AvatarOp
         }}
       >
         <div className="title-bar">
-          <span id="avatar-dialog-title">Escolher avatar</span>
-          <button type="button" className="title-close" onClick={close} aria-label="Fechar">
+          <span id="avatar-dialog-title">{t("chooseAvatar")}</span>
+          <button type="button" className="title-close" onClick={close} aria-label={t("close")}>
             ×
           </button>
         </div>

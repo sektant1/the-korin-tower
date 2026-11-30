@@ -71,7 +71,7 @@ export class DraftBook {
         return Promise.resolve({ ok: true, where: "local" });
       }
       return Promise.resolve(
-        saveDraft(this.slug, lang, draft) ? { ok: true, where: "local" } : { ok: false, error: "não deu para salvar neste navegador" },
+        saveDraft(this.slug, lang, draft) ? { ok: true, where: "local" } : { ok: false, error: "couldn't save in this browser" },
       );
     }
 
@@ -102,12 +102,12 @@ export class DraftBook {
       .then(async (r): Promise<SaveResult> => {
         if (!r.ok) {
           const error = (await r.json().catch(() => ({}))).error ?? r.status;
-          return this.failed(lang, `não salvou na conta (${error})`);
+          return this.failed(lang, `not saved to your account (${error})`);
         }
         if (draft !== null && loadDraft(this.slug, lang, "pending") === draft) clearDraft(this.slug, lang, "pending");
         return { ok: true, where: "account" };
       })
-      .catch(() => this.failed(lang, "sem conexão"));
+      .catch(() => this.failed(lang, "offline"));
     this.queue.set(lang, job);
     return job;
   }
@@ -120,6 +120,6 @@ export class DraftBook {
   private failed(lang: LanguageId, error: string): SaveResult {
     this.sent.delete(lang); // o próximo save tenta de novo, mesmo sem mudança
     const kept = loadDraft(this.slug, lang, "pending") !== null;
-    return { ok: false, error: kept ? `${error}; guardado só neste navegador` : error };
+    return { ok: false, error: kept ? `${error}; kept only in this browser` : error };
   }
 }

@@ -8,8 +8,11 @@ export const DOC_KINDS = {
 export type DocKind = keyof typeof DOC_KINDS;
 export const isDocKind = (k: unknown): k is DocKind => typeof k === "string" && k in DOC_KINDS;
 
-/** "2026-11-12" → "12/11/2026" */
-export function formatDay(day: string): string {
+const EN_DAY = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+
+/** "2026-11-12" → "12/11/2026" (pt) ou "Nov 12, 2026" (en). */
+export function formatDay(day: string, locale: "pt" | "en" = "pt"): string {
   const [y, m, d] = day.split("-");
+  if (locale === "en") return EN_DAY.format(new Date(Date.UTC(Number(y), Number(m) - 1, Number(d))));
   return `${d}/${m}/${y}`;
 }

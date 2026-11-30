@@ -33,7 +33,7 @@ export const TIME_FACTOR: Record<Language, number> = { c: 1, cpp: 1, rust: 1, py
 
 export class DeadlineError extends Error {
   constructor(what: string, ms = DEADLINE_MS) {
-    super(`${what} passou do prazo de ${ms / 1000} s`);
+    super(`${what} exceeded the ${ms / 1000} s deadline`);
     this.name = "DeadlineError";
   }
 }
@@ -67,9 +67,9 @@ function lastLines(s: string, n = 4): string {
 const NOT_RUN: RawRun = { stdout: "", stderr: "", exitCode: null, timeMs: null, timedOut: true, outputTruncated: false };
 
 function baseVerdict(r: RawRun, limitMs: number): { verdict: Verdict; message?: string } | null {
-  if (r === NOT_RUN) return { verdict: "TLE", message: "não rodou: um teste anterior estourou o tempo ou o prazo do lote acabou" };
-  if (r.timedOut) return { verdict: "TLE", message: `passou de ${limitMs} ms` };
-  if (r.outputTruncated) return { verdict: "OLE", message: "saída grande demais" };
+  if (r === NOT_RUN) return { verdict: "TLE", message: "not run: an earlier test timed out or the batch deadline ran out" };
+  if (r.timedOut) return { verdict: "TLE", message: `exceeded ${limitMs} ms` };
+  if (r.outputTruncated) return { verdict: "OLE", message: "output too large" };
   return null;
 }
 
@@ -81,7 +81,7 @@ async function gradeIo(t: IoTestCase, r: RawRun, checker: Checker, limitMs: numb
       // Hash dos dois lados: oculto que veio sem a resposta, ou motor que só devolveu o hash.
       const want = t.expectedSha256 ?? (await outputSha256(t.expected));
       const got = r.stdoutSha256 ?? (await outputSha256(r.stdout));
-      v = want === got ? { verdict: "AC" } : { verdict: "WA", message: r.partial ? "saída diferente da esperada (o painel mostra só o começo)" : "saída diferente da esperada" };
+      v = want === got ? { verdict: "AC" } : { verdict: "WA", message: r.partial ? "output differs from expected (the panel shows only the beginning)" : "output differs from expected" };
     } else {
       const c = check(checker, t.expected, r.stdout, { partial: r.partial });
       v = { verdict: c.passed ? "AC" : "WA", message: c.message };
@@ -105,7 +105,7 @@ function gradeUnit(language: Language, t: UnitTestCase, r: RawRun, limitMs: numb
   let v = baseVerdict(r, limitMs);
   if (!v) {
     if (r.exitCode === 0) v = { verdict: "AC" };
-    else if (assertionFailed(language, r)) v = { verdict: "WA", message: lastLines(r.stderr) || "um assert falhou" };
+    else if (assertionFailed(language, r)) v = { verdict: "WA", message: lastLines(r.stderr) || "an assert failed" };
     else v = { verdict: "RE", message: `exit code ${r.exitCode}${r.stderr ? `: ${lastLines(r.stderr, 2)}` : ""}` };
   }
   return {
@@ -131,7 +131,7 @@ export function createCodeRunner(engines: Partial<Record<Language, Engine>>, con
   const deadlineMs = config.deadlineMs ?? DEADLINE_MS;
   const engineFor = (language: Language): Engine => {
     const e = engines[language];
-    if (!e) throw new Error(`${LANGUAGES[language].label} não roda aqui`);
+    if (!e) throw new Error(`${LANGUAGES[language].label} doesn't run here`);
     return e;
   };
 
@@ -151,7 +151,7 @@ export function createCodeRunner(engines: Partial<Record<Language, Engine>>, con
     // Prazo global: ao estourar, o motor para (Worker morto, fetch abortado).
     const started = performance.now();
     const deadline = new AbortController();
-    const timer = setTimeout(() => deadline.abort(new DeadlineError("a execução", deadlineMs)), deadlineMs);
+    const timer = setTimeout(() => deadline.abort(new DeadlineError("the run", deadlineMs)), deadlineMs);
     const onOuterAbort = () => deadline.abort(opts.signal?.reason);
     opts.signal?.addEventListener("abort", onOuterAbort, { once: true });
 
@@ -180,8 +180,8 @@ export function createCodeRunner(engines: Partial<Record<Language, Engine>>, con
       await Promise.all(graded);
 
       const warnings: string[] = [];
-      if (deadline.signal.aborted && outcomes.some((o) => o.message?.startsWith("não rodou"))) {
-        warnings.push(`o lote passou de ${deadlineMs / 1000} s; os testes que sobraram não rodaram`);
+      if (deadline.signal.aborted && outcomes.some((o) => o.message?.startsWith("not run"))) {
+        warnings.push(`the batch exceeded ${deadlineMs / 1000} s; the remaining tests did not run`);
       }
       const compileOutput = results.map((r) => r.compile.output.trim()).find(Boolean) ?? "";
       return {
@@ -193,7 +193,7 @@ export function createCodeRunner(engines: Partial<Record<Language, Engine>>, con
         wallMs: Math.round(performance.now() - started),
       };
     } catch (e) {
-      if (deadline.signal.aborted && deadline.signal.reason instanceof DeadlineError) throw new DeadlineError("compilar e rodar os testes", deadlineMs);
+      if (deadline.signal.aborted && deadline.signal.reason instanceof DeadlineError) throw new DeadlineError("compiling and running the tests", deadlineMs);
       throw e;
     } finally {
       clearTimeout(timer);

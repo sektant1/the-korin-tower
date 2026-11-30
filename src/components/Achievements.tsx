@@ -1,10 +1,10 @@
-import { activeAchievements, GROUP_LABELS, type AchievementGroup } from "@/lib/achievements";
+import { useFormatter, useTranslations } from "next-intl";
+import { ACHIEVEMENT_MID_FLOOR, activeAchievements, GROUP_LABELS, type AchievementGroup, type AchievementKey } from "@/lib/achievements";
 import type { UnlockedAchievement } from "@/lib/achievements-server";
 import { avatarsUnlockedBy } from "@/lib/avatars";
 import { TRACKS_ENABLED } from "@/lib/features";
 import { Avatar } from "./Avatar";
 
-const WHEN = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeZone: "America/Sao_Paulo" });
 
 /** Conquistas que contam agora (as de features desligadas ficam de fora). */
 export const visibleAchievements = () => activeAchievements({ tracks: TRACKS_ENABLED });
@@ -14,6 +14,9 @@ export const visibleAchievements = () => activeAchievements({ tracks: TRACKS_ENA
  * a dica de como ganhar; as secretas ficam "???" até alguém descobrir.
  */
 export function AchievementShelf({ unlocked }: { unlocked: UnlockedAchievement[] }) {
+  const t = useTranslations("achievements");
+  const format = useFormatter();
+  const day = (d: Date) => format.dateTime(d, { dateStyle: "short" });
   const when = new Map(unlocked.map((u) => [u.id, u.unlockedAt]));
   const list = visibleAchievements();
   const groups = Object.keys(GROUP_LABELS) as AchievementGroup[];
@@ -24,32 +27,34 @@ export function AchievementShelf({ unlocked }: { unlocked: UnlockedAchievement[]
         if (!items.length) return null;
         const got = items.filter((a) => when.has(a.id)).length;
         return (
-          <section key={g} className="achievement-group" aria-label={GROUP_LABELS[g]}>
+          <section key={g} className="achievement-group" aria-label={t(`groups.${g}`)}>
             <h3 className="achievement-group-title">
-              {GROUP_LABELS[g]} <span className="dim">{got}/{items.length}</span>
+              {t(`groups.${g}`)} <span className="dim">{got}/{items.length}</span>
             </h3>
             <ul className="badge-shelf">
               {items.map((a) => {
                 const date = when.get(a.id);
                 const hidden = a.secret && !date;
                 const reward = avatarsUnlockedBy(a.id)[0];
-                const tip = hidden ? "Conquista secreta" : a.description;
+                const key = a.id as AchievementKey;
+                const name = t(`items.${key}.name`);
+                const tip = hidden ? t("secret") : t(`items.${key}.description`, { floor: ACHIEVEMENT_MID_FLOOR });
                 return (
                   <li key={a.id} className={`medal ${date ? "on" : ""} ${a.secret ? "secret" : ""}`} title={tip}>
                     <span className="medal-icon" aria-hidden="true">
                       {hidden ? "??" : a.icon}
                     </span>
-                    <span className="medal-name">{hidden ? "???" : a.name}</span>
-                    {date && <span className="medal-date">{WHEN.format(date)}</span>}
+                    <span className="medal-name">{hidden ? "???" : name}</span>
+                    {date && <span className="medal-date">{day(date)}</span>}
                     {reward && !hidden && (
-                      <span className="medal-reward" title={`Libera o avatar ${reward.name}`}>
+                      <span className="medal-reward" title={t("unlocksAvatar", { name: reward.name })}>
                         <Avatar id={reward.id} size="xs" />
                       </span>
                     )}
                     <span className="sr-only">
-                      {date ? ` (conquistada em ${WHEN.format(date)}): ` : " (bloqueada): "}
+                      {date ? t("earnedOn", { date: day(date) }) : t("locked")}
                       {tip}
-                      {reward && !hidden ? `. Libera o avatar ${reward.name}.` : ""}
+                      {reward && !hidden ? t("unlocksAvatarSr", { name: reward.name }) : ""}
                     </span>
                   </li>
                 );

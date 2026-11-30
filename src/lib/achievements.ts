@@ -38,6 +38,9 @@ export const GROUP_LABELS: Record<AchievementGroup, string> = {
   segredo: "Segredos",
 };
 
+/** Id de conquista como chave das mensagens (achievements.items.<id>); messages.test confere que todas existem. */
+export type AchievementKey = keyof import("next-intl").Messages["achievements"]["items"];
+
 export interface Achievement {
   id: string;
   name: string;
@@ -57,6 +60,8 @@ export interface Achievement {
 }
 
 const MID_FLOOR = Math.ceil(FLOORS / 2);
+/** Parâmetro {floor} da descrição de "andar-3" nas mensagens (achievements.items). */
+export const ACHIEVEMENT_MID_FLOOR = MID_FLOOR;
 
 export const ACHIEVEMENTS: Achievement[] = [
   // Torre

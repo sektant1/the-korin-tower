@@ -10,20 +10,22 @@ datasource db {
 }
 
 model Category {
-  id          String      @id // ex: "c", "grafica-3d"
-  name        String
-  icon        String
-  description String
-  order       Int         @default(0)
-  challenges  Challenge[]
+  id           String      @id // ex: "c", "grafica-3d"
+  name         String
+  icon         String
+  description  String
+  order        Int         @default(0)
+  /// traduções: { en: { name, description } } (pt fica nas colunas acima)
+  translations Json        @default("{}")
+  challenges   Challenge[]
 }
 
 model Challenge {
-  id            String           @id @default(cuid())
-  slug          String           @unique
+  id            String                 @id @default(cuid())
+  slug          String                 @unique
   title         String
   categoryId    String
-  category      Category         @relation(fields: [categoryId], references: [id])
+  category      Category               @relation(fields: [categoryId], references: [id])
   tags          Json // string[]
   difficulty    Int // 1..5
   kind          String // "stdio" (shader e canvas foram para arquivo/)
@@ -35,21 +37,35 @@ model Challenge {
   templates     Json // Record<LanguageId, string>
   solutions     Json // Record<LanguageId, string>
   /// código oculto anexado ao do jogador antes de compilar (driver.<ext>): Record<LanguageId, string>
-  drivers       Json             @default("{}")
+  drivers       Json                   @default("{}")
   timeLimitMs   Int
   memoryLimitMb Int
-  order         Int              @default(0)
+  order         Int                    @default(0)
   sourceDir     String? // diretório em /challenges (null = criado pela web)
+  translations  ChallengeTranslation[]
   tests         TestCase[]
   progress      Progress[]
   drafts        Draft[]
   comments      Comment[]
   submissions   Submission[]
   dailies       DailyChallenge[]
-  createdAt     DateTime         @default(now())
-  updatedAt     DateTime         @updatedAt
+  createdAt     DateTime               @default(now())
+  updatedAt     DateTime               @updatedAt
 
   @@index([categoryId])
+}
+
+/// Tradução de um desafio (README.<locale>.md e NOTES.<locale>.md). O pt fica no próprio Challenge.
+model ChallengeTranslation {
+  challengeId String
+  challenge   Challenge @relation(fields: [challengeId], references: [id], onDelete: Cascade)
+  locale      String // "en"
+  title       String
+  statement   String // Markdown
+  notes       String?
+  hints       Json // string[], uma para cada dica do pt
+
+  @@id([challengeId, locale])
 }
 
 model TestCase {
@@ -73,27 +89,27 @@ model Counter {
 // ---- Fase 2: contas, convites, progresso e rascunhos
 
 model User {
-  id           String           @id @default(cuid())
-  username     String           @unique // minúsculo, [a-z0-9_-]{3,20}
-  passwordHash String? // null = só entra pelo GitHub
-  githubId     String?          @unique
-  isAdmin      Boolean          @default(false)
-  settings     Json? // preferências do editor (ver src/lib/client/store.ts)
-  createdAt    DateTime         @default(now())
-  sessions     Session[]
-  progress     Progress[]
-  drafts       Draft[]
-  guestbook    GuestbookEntry[]
-  comments     Comment[]
-  submissions  Submission[]
-  invitesMade  Invite[]         @relation("InviteCreator")
-  inviteUsed   Invite?          @relation("InviteUser")
-  apiTokens    ApiToken[]
+  id                   String            @id @default(cuid())
+  username             String            @unique // minúsculo, [a-z0-9_-]{3,20}
+  passwordHash         String? // null = só entra pelo GitHub
+  githubId             String?           @unique
+  isAdmin              Boolean           @default(false)
+  settings             Json? // preferências do editor (ver src/lib/client/store.ts)
+  createdAt            DateTime          @default(now())
+  sessions             Session[]
+  progress             Progress[]
+  drafts               Draft[]
+  guestbook            GuestbookEntry[]
+  comments             Comment[]
+  submissions          Submission[]
+  invitesMade          Invite[]          @relation("InviteCreator")
+  inviteUsed           Invite?           @relation("InviteUser")
+  apiTokens            ApiToken[]
   /// id do avatar escolhido (src/lib/avatars.ts); null = o padrão
-  avatar       String?
+  avatar               String?
   /// última conferência das conquistas; null = conta anterior ao sistema (a primeira vez é silenciosa)
-  achievementsSyncedAt DateTime? @default(now())
-  achievements UserAchievement[]
+  achievementsSyncedAt DateTime?         @default(now())
+  achievements         UserAchievement[]
 }
 
 model Session {
@@ -150,11 +166,13 @@ model Draft {
 // ---- Fase 3: trilhas, guestbook, comentários e soluções dos jogadores
 
 model Track {
-  id          String @id // slug, vem de challenges/tracks.yml
-  title       String
-  description String
-  steps       Json // string[]: slugs dos desafios, na ordem
-  order       Int    @default(0)
+  id           String @id // slug, vem de challenges/tracks.yml
+  title        String
+  description  String
+  steps        Json // string[]: slugs dos desafios, na ordem
+  order        Int    @default(0)
+  /// traduções: { en: { title, description } }
+  translations Json   @default("{}")
 }
 
 model GuestbookEntry {

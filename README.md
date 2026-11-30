@@ -92,24 +92,40 @@ src/
 
 Pré-requisitos: Node 22+ e um PostgreSQL (`docker compose up -d db` ou um projeto no Supabase). Para executar código não precisa de nada: C/C++/Rust vão para o Compiler Explorer e Python roda no navegador. Para o `npm run verify`, gcc, g++, rustc e python3 na máquina.
 
+Com `make` (rode `make` sozinho para ver todos os comandos):
+
+```bash
+make setup     # npm install, .env, PostgreSQL no Docker, migrações e seed
+make invite    # convite do primeiro admin
+make dev       # sobe o banco e o Next em http://localhost:3000 (PORT=3001 make dev para trocar)
+make check     # typecheck + testes
+make verify    # soluções de referência contra os testes (SLUG=fizzbuzz para um só)
+make up        # app + banco inteiros no Docker, como na VPS (make down / make logs)
+```
+
+Sem `make`, os mesmos fluxos via npm:
+
 ```bash
 npm install
-cp .env.example .env          # ajuste DATABASE_URL
-docker compose up -d db       # PostgreSQL local (ou use a URL do Supabase no .env)
-npx prisma migrate deploy     # cria as tabelas
-npx prisma generate
-npm run seed                  # importa /challenges
+npm run setup                 # .env, PostgreSQL no Docker, migrações e seed
 npm run invite -- --admin     # gera o convite do primeiro admin
-npm run dev                   # http://localhost:3000 → /entrar → Criar conta
+npm run dev:db                # sobe o banco e o Next → /entrar → Criar conta
+npm run check                 # typecheck + testes
+npm run verify                # roda cada solução de referência contra todos os testes (gcc, g++, rustc, python3)
+npm run db:down               # para o PostgreSQL (os dados ficam no volume)
 ```
 
-Verificações:
+Para usar o Supabase em vez do Docker, ajuste `DATABASE_URL` no `.env` e rode `npx prisma migrate deploy && npm run seed`.
 
-```bash
-npm test              # testes unitários (motor, driver em lote, checkers, diagnósticos, .vimrc)
-npm run typecheck
-npm run verify        # roda cada solução de referência contra todos os testes (gcc, g++, rustc, python3)
-```
+## Idiomas (pt / en)
+
+O site fala português e inglês, com [next-intl](https://next-intl.dev) e sem prefixo na URL. O idioma de cada requisição é, nesta ordem: o cookie `korin-lang` (botão PT | EN no cabeçalho), o país do IP (`x-vercel-ip-country` ou `cf-ipcountry`: Brasil → pt, resto → en) e o `Accept-Language` do navegador. Regras em `src/i18n/detect.ts`.
+
+- **Interface:** `src/i18n/messages/pt.json` (fonte) e `en.json`. Server components usam `getTranslations("ns")`; client components, `useTranslations("ns")`. As chaves são tipadas e `npm test` confere que os dois arquivos têm as mesmas chaves, os mesmos parâmetros e que toda mensagem compila.
+- **Desafios:** `README.en.md` (frontmatter com `title` e `hints`, corpo é o enunciado) e `NOTES.en.md` ao lado dos originais. O seed grava na tabela `ChallengeTranslation`; sem tradução, aparece o português. `npm run verify` lista os que faltam.
+- **Categorias, trilhas e séries:** bloco `en: { name/title, description }` em `categories.yml`, `tracks.yml` e `biblioteca/series.yml`.
+- **Biblioteca:** um post aparece como foi escrito; `post.en.md` ao lado de `post.md` dá a versão em inglês.
+- **Sempre em inglês:** saída do console, mensagens do compilador/juiz, comandos do editor e erros da API.
 
 ## Deploy (VPS)
 
@@ -210,7 +226,9 @@ Outros comandos: `run` (stdin por pipe, `-i arquivo` ou o 1º teste), `push` (sa
 3. Crie os testes: `tests/public/01.in` + `01.out`, `tests/hidden/02.in` + `02.out`...
 4. Rode `npm run verify -- <slug>` (a solução precisa passar) e `npm run seed`.
 
-Categoria nova: adicione em `challenges/categories.yml` e crie a pasta.
+Tradução: crie `README.en.md` com `title`, as mesmas `hints` (mesma quantidade e ordem) e o enunciado em inglês. Palavras que o programa imprime (`sim`, `nao`, `erro`...) não se traduzem.
+
+Categoria nova: adicione em `challenges/categories.yml` (com o bloco `en:`) e crie a pasta.
 
 Trilha nova: acrescente um item em `challenges/tracks.yml` (`id`, `title`, `description`, `steps`) e rode `npm run seed`.
 

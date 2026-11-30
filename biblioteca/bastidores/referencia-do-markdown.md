@@ -1,6 +1,6 @@
 ---
-title: Referência do Markdown
-description: Tudo o que o texto de um post aceita, com o resultado ao lado.
+title: Markdown reference
+description: Everything a post's text accepts, with the result right next to it.
 kind: referencia
 series: bastidores
 part: 2
@@ -11,116 +11,118 @@ draft: true
 challenges: [fizzbuzz]
 ---
 
-O texto usa Markdown com as extensões do GitHub (tabelas, listas de tarefa, ~~riscado~~), fórmulas em LaTeX e alguns atalhos da torre. HTML cru é ignorado.
+The text uses Markdown with GitHub's extensions (tables, task lists, ~~strikethrough~~), LaTeX formulas and a few tower shortcuts. Raw HTML is ignored.
 
-## Títulos e sumário
+## Headings and table of contents
 
-Use `##` para seções e `###` para subseções. Eles entram no sumário (ao lado do texto em telas largas, ou no botão "Sumário" no celular) e ganham uma âncora `#` ao passar o mouse, para linkar direto.
+Use `##` for sections and `###` for subsections. They go into the table of contents (next to the text on wide screens, or behind the "Contents" button on mobile) and get a `#` anchor on hover, so you can link straight to them.
 
-`####` funciona, mas não entra no sumário. Não use `#`: o título do post já vem do frontmatter.
+`####` works, but doesn't go into the table of contents. Don't use `#`: the post title already comes from the frontmatter.
 
 ## Links
 
-| Escreva | Vai para |
+| Write | Goes to |
 | --- | --- |
-| `[FizzBuzz](desafio:fizzbuzz)` | [o desafio](desafio:fizzbuzz) |
-| `[guia](doc:escrevendo-um-post)` | [outro post](doc:escrevendo-um-post) |
-| `[seção](doc:escrevendo-um-post#series)` | [uma seção de outro post](doc:escrevendo-um-post#series) |
-| `[série](serie:bastidores)` | [uma série](serie:bastidores) |
-| `[site](https://cppreference.com)` | [link externo](https://en.cppreference.com), com uma setinha |
+| `[FizzBuzz](desafio:fizzbuzz)` | [the challenge](desafio:fizzbuzz) |
+| `[guide](doc:escrevendo-um-post)` | [another post](doc:escrevendo-um-post) |
+| `[section](doc:escrevendo-um-post#series)` | [a section of another post](doc:escrevendo-um-post#series) |
+| `[series](serie:bastidores)` | [a series](serie:bastidores) |
+| `[site](https://cppreference.com)` | [an external link](https://en.cppreference.com), with a little arrow |
 
-## Código
+## Code
 
-Blocos com a linguagem têm destaque de sintaxe, uma etiqueta e o botão "copiar". Com `title="..."` aparece o nome do arquivo:
+Blocks with a language get syntax highlighting, a label and the "copy" button. With `title="..."` the file name shows up:
 
 ````md
-```c title="ola.c"
+```c title="hello.c"
 #include <stdio.h>
 ```
 ````
 
-```c title="ola.c"
+```c title="hello.c"
 #include <stdio.h>
 
 int main(void) {
-    printf("ola, torre\n");
+    printf("hello, tower\n");
     return 0;
 }
 ```
 
 ```rust
 fn main() {
-    let v: Vec<u8> = Vec::new(); // não aloca nada
+    let v: Vec<u8> = Vec::new(); // allocates nothing
     println!("{}", v.capacity());
 }
 ```
 
-Código no meio da frase com crases: `malloc(sizeof *p)`. Teclas com `<kbd>` não funcionam (HTML cru é ignorado); escreva `Ctrl+C` em código mesmo.
+Inline code with backticks: `malloc(sizeof *p)`. Keys with `<kbd>` don't work (raw HTML is ignored); just write `Ctrl+C` as code.
 
-## Caixas de aviso
+## Callouts
 
-Comece uma citação com o tipo entre `[! ]`. O título é opcional:
+Start a quote with the type between `[! ]`. The title is optional:
 
 ```md
-> [!DICA] Título opcional
-> Texto da dica.
+> [!TIP] Optional title
+> The tip's text.
 ```
 
-> [!NOTA]
-> Informação extra, que dá para pular. Também aceita `[!NOTE]` e `[!INFO]`.
+> [!NOTE]
+> Extra information you can skip. Also accepts `[!NOTA]` and `[!INFO]`.
 
-> [!DICA] Atalho
-> Algo que poupa tempo. Também `[!TIP]`.
+> [!TIP] Shortcut
+> Something that saves time. Also `[!DICA]`.
 
-> [!IMPORTANTE]
-> O que não pode passar batido. Também `[!IMPORTANT]`.
+> [!IMPORTANT]
+> What can't slip by. Also `[!IMPORTANTE]`.
 
-> [!CUIDADO]
-> Armadilha comum. Também `[!WARNING]` e `[!ATENCAO]`.
+> [!WARNING]
+> A common trap. Also `[!CUIDADO]` and `[!ATENCAO]`.
 
-> [!PERIGO] Comportamento indefinido
-> Pode apagar o seu HD (ou pior: funcionar na sua máquina). Também `[!CAUTION]`.
+> [!CAUTION] Undefined behavior
+> It might wipe your hard drive (or worse: work on your machine). Also `[!PERIGO]`.
 
-> [!SPOILER] Resposta do exercício
-> Fica fechado até alguém clicar. Bom para soluções.
+> [!SPOILER] Exercise answer
+> Stays closed until someone clicks it. Good for solutions.
 
-Citação comum (sem `[! ]`) continua sendo citação:
+Without a title, the callout uses the reader's language for the default label ("Tip" or "Dica", and so on).
+
+A plain quote (without `[! ]`) is still a quote:
 
 > Talk is cheap. Show me the code.
 
-## Matemática
+## Math
 
-Na linha com `$...$`: o custo é $O(n \log n)$. Em bloco com `$$`:
+Inline with `$...$`: the cost is $O(n \log n)$. As a block with `$$`:
 
 $$
 \sum_{i=1}^{n} i = \frac{n(n+1)}{2}
 $$
 
-## Tabelas e listas
+## Tables and lists
 
-| Tipo | Tamanho típico (x86-64) |
+| Type | Typical size (x86-64) |
 | --- | ---: |
 | `char` | 1 |
 | `int` | 4 |
 | `void *` | 8 |
 
-1. Listas numeradas
-2. e com marcadores:
-   - aninhadas também
+1. Numbered lists
+2. and bulleted ones:
+   - nested too
 
-- [x] lista de tarefas
-- [ ] também funciona
+- [x] task lists
+- [ ] work as well
 
-## Imagens
+## Images
 
-Guarde em `biblioteca/assets/` e use o caminho relativo:
+Store them in `biblioteca/assets/` and use the relative path:
 
 ```md
-![Pilha de chamadas](./assets/pilha.png)
+![Call stack](./assets/stack.png)
 ```
 
-PNG, JPG, GIF, WebP e SVG. Escreva sempre o texto alternativo, porque é ele que o leitor de tela lê.
+PNG, JPG, GIF, WebP and SVG. Always write the alt text, because that's what the screen reader reads.
 
 ---
 
-Uma linha com `---` sozinha vira um separador, como o de cima.
+A line with just `---` becomes a separator, like the one above.

@@ -7,16 +7,17 @@ import { isDocKind } from "@/lib/biblioteca/kinds";
 import { DocError, seriesScene } from "@/lib/biblioteca/parse";
 import { PAGE_SCENES } from "@/lib/scenes";
 import { FLOOR_IMAGES } from "@/lib/tower";
+import { getTranslations } from "next-intl/server";
 
-export const metadata: Metadata = {
-  title: "Biblioteca",
-  description: "Tutoriais, guias e referências de programação de baixo nível: C, C++, Rust, assembly e shaders.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("library");
+  return { title: t("metaTitle"), description: t("metaDescription") };
+}
 
 type Props = { searchParams: Promise<{ q?: string; tipo?: string; tag?: string }> };
 
 export default async function LibraryPage({ searchParams }: Props) {
-  const sp = await searchParams;
+  const [sp, t] = await Promise.all([searchParams, getTranslations("library")]);
   let docs: Awaited<ReturnType<typeof listDocs>>;
   let series: Awaited<ReturnType<typeof listSeries>>;
   try {
@@ -26,9 +27,9 @@ export default async function LibraryPage({ searchParams }: Props) {
     // Erro de quem escreve (frontmatter, série inexistente...): mostra onde, em vez de um 500 mudo.
     return (
       <>
-        <FlameTitle>BIBLIOTECA</FlameTitle>
-        <Window title="erro.txt">
-          <p className="fail">Erro ao carregar a biblioteca:</p>
+        <FlameTitle>{t("title")}</FlameTitle>
+        <Window title={t("errorFile")}>
+          <p className="fail">{t("loadError")}</p>
           <pre className="code-block">{e.message}</pre>
         </Window>
       </>
@@ -39,7 +40,7 @@ export default async function LibraryPage({ searchParams }: Props) {
   const browserDocs: BrowserDoc[] = docs.map((d) => ({ ...d, seriesTitle: d.series ? (seriesTitle.get(d.series) ?? null) : null }));
 
   const tagCount = new Map<string, number>();
-  for (const d of docs) for (const t of d.tags) tagCount.set(t, (tagCount.get(t) ?? 0) + 1);
+  for (const d of docs) for (const tag of d.tags) tagCount.set(tag, (tagCount.get(tag) ?? 0) + 1);
   const tags = [...tagCount].map(([tag, count]) => ({ tag, count })).sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag));
 
   const kind = isDocKind(sp.tipo) ? sp.tipo : "";
@@ -48,25 +49,25 @@ export default async function LibraryPage({ searchParams }: Props) {
   return (
     <>
       <PageBanner
-        title="BIBLIOTECA"
+        title={t("title")}
         image={PAGE_SCENES.biblioteca}
-        lead="Tutoriais, guias e referências de programação de baixo nível."
+        lead={t("lead")}
         stats={[
-          { n: docs.length, label: docs.length === 1 ? "post" : "posts" },
-          { n: series.length, label: series.length === 1 ? "série" : "séries" },
-          { n: tagCount.size, label: tagCount.size === 1 ? "tag" : "tags" },
+          { n: docs.length, label: t("statPosts", { n: docs.length }) },
+          { n: series.length, label: t("statSeries", { n: series.length }) },
+          { n: tagCount.size, label: t("statTags", { n: tagCount.size }) },
         ]}
       >
         {latest && (
           <p className="page-banner-extra">
-            <span className="doc-part">MAIS NOVO</span> <Link href={`/biblioteca/${latest.slug}`}>{latest.title}</Link>
+            <span className="doc-part">{t("newest")}</span> <Link href={`/biblioteca/${latest.slug}`}>{latest.title}</Link>
           </p>
         )}
       </PageBanner>
 
       {docs.length === 0 && (
-        <Window title="vazio.txt">
-          <UnderConstruction what="nenhum post publicado ainda" />
+        <Window title={t("emptyFile")}>
+          <UnderConstruction what={t("noPosts")} />
         </Window>
       )}
 
@@ -88,7 +89,7 @@ export default async function LibraryPage({ searchParams }: Props) {
                     </h3>
                     {s.description && <p className="tome-desc">{s.description}</p>}
                     <p className="tome-meta">
-                      {s.docs.length} {s.docs.length === 1 ? "parte" : "partes"} · ~{minutes} min
+                      {t("parts", { n: s.docs.length })} · ~{minutes} min
                     </p>
                     <div className="tome-foot">
                       <SeriesProgress slugs={s.docs.map((d) => d.slug)} />

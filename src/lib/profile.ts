@@ -1,4 +1,5 @@
 import "server-only";
+import { challengeTr, getLocale, localizeChallenge } from "@/i18n/server";
 import { collectStats, listUnlocked, syncAchievements, type UnlockedAchievement } from "@/lib/achievements-server";
 import type { Streak } from "@/lib/dates";
 import { prisma } from "@/lib/db";
@@ -27,7 +28,7 @@ export async function getPlayerProfile(username: string): Promise<PlayerProfile 
     prisma.progress.findMany({
       where: { userId: user.id, state: { not: null } },
       orderBy: { solvedAt: "desc" },
-      select: { state: true, points: true, dailyBonus: true, solvedAt: true, challenge: { select: { slug: true, title: true, difficulty: true } } },
+      select: { state: true, points: true, dailyBonus: true, solvedAt: true, challenge: { select: { slug: true, title: true, difficulty: true, translations: challengeTr(await getLocale(), "title") } } },
     }),
     collectStats(user.id),
   ]);
@@ -47,7 +48,7 @@ export async function getPlayerProfile(username: string): Promise<PlayerProfile 
     achievements: await listUnlocked(user.id),
     solved: solved.map((p) => ({
       slug: p.challenge.slug,
-      title: p.challenge.title,
+      title: localizeChallenge(p.challenge).title,
       difficulty: p.challenge.difficulty,
       points: p.points,
       dailyBonus: p.dailyBonus,

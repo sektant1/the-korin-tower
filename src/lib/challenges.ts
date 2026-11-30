@@ -1,5 +1,6 @@
 import "server-only";
 import { prisma } from "@/lib/db";
+import { challengeTr, getLocale, localizeCategory, localizeChallenge } from "@/i18n/server";
 import type { ChallengeKind, Checker, LanguageId } from "@/lib/languages";
 
 // Os campos Json do Prisma chegam como `JsonValue`; aqui ficam tipados.
@@ -25,48 +26,62 @@ const summarySelect = {
   createdAt: true,
 } as const;
 
-type SummaryRow = { [K in keyof typeof summarySelect]: unknown };
+type SummaryRow = { [K in keyof typeof summarySelect]: unknown } & { translations: { title: string }[] };
 
 function toSummary(r: SummaryRow): ChallengeSummary {
+  const s = localizeChallenge(r as unknown as ChallengeSummary & { translations: { title: string }[] });
   return {
-    ...(r as ChallengeSummary),
+    ...s,
     tags: r.tags as string[],
     languages: r.languages as LanguageId[],
   };
 }
 
 export async function listCategories() {
+  const locale = await getLocale();
   const cats = await prisma.category.findMany({
     orderBy: { order: "asc" },
     include: { _count: { select: { challenges: true } } },
   });
-  return cats.map(({ _count, ...c }) => ({ ...c, count: _count.challenges }));
+  return cats.map(({ _count, ...c }) => ({ ...localizeCategory(c, locale), count: _count.challenges }));
 }
 
 export async function getCategory(id: string) {
-  return prisma.category.findUnique({ where: { id } });
+  const c = await prisma.category.findUnique({ where: { id } });
+  return c ? localizeCategory(c, await getLocale()) : null;
+}
+
+async function summaryQuery() {
+  return { ...summarySelect, translations: challengeTr(await getLocale(), "title") };
 }
 
 export async function listChallenges(categoryId?: string): Promise<ChallengeSummary[]> {
   const rows = await prisma.challenge.findMany({
     where: categoryId ? { categoryId } : undefined,
     orderBy: [{ category: { order: "asc" } }, { order: "asc" }, { difficulty: "asc" }, { title: "asc" }],
-    select: summarySelect,
+    select: await summaryQuery(),
   });
   return rows.map(toSummary);
 }
 
 export async function latestChallenges(n: number): Promise<ChallengeSummary[]> {
-  const rows = await prisma.challenge.findMany({ orderBy: { createdAt: "desc" }, take: n, select: summarySelect });
+  const rows = await prisma.challenge.findMany({ orderBy: { createdAt: "desc" }, take: n, select: await summaryQuery() });
   return rows.map(toSummary);
 }
 
+/** Desafio completo no idioma da requisição (título, enunciado, notas, dicas e categoria). */
 export async function getChallenge(slug: string) {
-  const c = await prisma.challenge.findUnique({
+  const locale = await getLocale();
+  const row = await prisma.challenge.findUnique({
     where: { slug },
-    include: { category: true, tests: { orderBy: [{ hidden: "asc" }, { order: "asc" }] } },
+    include: {
+      category: true,
+      tests: { orderBy: [{ hidden: "asc" }, { order: "asc" }] },
+      translations: challengeTr(locale, "title", "statement", "notes", "hints"),
+    },
   });
-  if (!c) return null;
+  if (!row) return null;
+  const c = { ...localizeChallenge(row), category: localizeCategory(row.category, locale) };
   return {
     ...c,
     kind: c.kind as ChallengeKind,

@@ -5,45 +5,47 @@ import { DocRow, SeriesNext, SeriesProgress } from "@/components/Biblioteca";
 import { FlameTitle, Window } from "@/components/Retro";
 import { getSeries } from "@/lib/biblioteca";
 import { seriesScene } from "@/lib/biblioteca/parse";
-import { FLOOR_NAMES, floorScene } from "@/lib/tower";
+import { floorScene } from "@/lib/tower";
+import { getTranslations } from "next-intl/server";
+import type { FloorKey } from "@/components/Tower";
 
 type Params = { params: Promise<{ id: string }> };
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const s = await getSeries((await params).id).catch(() => null);
-  return { title: s?.title ?? "Série", description: s?.description || undefined };
+  return { title: s?.title ?? (await getTranslations("library"))("seriesFallback"), description: s?.description || undefined };
 }
 
 export default async function SeriesPage({ params }: Params) {
-  const s = await getSeries((await params).id);
+  const [s, t, floorName] = await Promise.all([getSeries((await params).id), getTranslations("library"), getTranslations("floorNames")]);
   if (!s) notFound();
   const minutes = s.docs.reduce((n, d) => n + d.readingMin, 0);
 
   return (
     <>
-      <FlameTitle>SÉRIE</FlameTitle>
+      <FlameTitle>{t("seriesHeading")}</FlameTitle>
       <Window title={`vol${String(s.order + 1).padStart(2, "0")}.dir`}>
         <header className="floor-strip doc-scene" style={floorScene(seriesScene(s))}>
           <p className="doc-kicker">
-            <span className="doc-part">VOL.{String(s.order + 1).padStart(2, "0")} · SÉRIE</span>
+            <span className="doc-part">{t("volSeries", { n: String(s.order + 1).padStart(2, "0") })}</span>
           </p>
           <h2 className="doc-title">{s.title}</h2>
           {s.description && <p className="doc-desc">{s.description}</p>}
           <span className="doc-scene-name" aria-hidden="true">
-            {FLOOR_NAMES[seriesScene(s)]}
+            {floorName(String(seriesScene(s)) as FloorKey)}
           </span>
         </header>
-        <nav className="crumbs" aria-label="Você está em">
-          <Link href="/biblioteca">Biblioteca</Link> » <span aria-current="page">{s.title}</span>
+        <nav className="crumbs" aria-label={t("breadcrumbs")}>
+          <Link href="/biblioteca">{t("metaTitle")}</Link> » <span aria-current="page">{s.title}</span>
         </nav>
         <p className="dim small">
-          {s.docs.length} {s.docs.length === 1 ? "parte" : "partes"} · ~{minutes} min de leitura no total
+          {t("parts", { n: s.docs.length })} · {t("totalReading", { min: minutes })}
         </p>
         <SeriesProgress slugs={s.docs.map((d) => d.slug)} />
         <SeriesNext docs={s.docs} />
         <ul className="doc-list">
           {s.docs.map((d, i) => (
-            <DocRow key={d.slug} doc={d} partLabel={`PARTE ${String(i + 1).padStart(2, "0")}`} />
+            <DocRow key={d.slug} doc={d} partLabel={t("partN", { n: String(i + 1).padStart(2, "0") })} />
           ))}
         </ul>
       </Window>

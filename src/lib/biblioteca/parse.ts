@@ -70,6 +70,37 @@ export interface Series {
   order: number;
   /** cenário do banner da série e das partes (1..8); null = sorteio estável pelo id */
   scene: number | null;
+  /** `en: { title, description }` do series.yml */
+  translations: Partial<Record<"en", { title: string; description: string }>>;
+}
+
+/** Idiomas de tradução da Biblioteca: `post.en.md` ao lado de `post.md`. */
+export const DOC_TRANSLATION_RE = /\.(en)\.md$/;
+
+/** Parte de um post que muda com o idioma. */
+export type DocText = Pick<Doc, "title" | "description" | "body" | "words" | "readingMin" | "headings">;
+
+/** `post.en.md`: frontmatter só com `title` (obrigatório) e `description`; o corpo é o texto traduzido. */
+export function parseDocTranslation(raw: string, file: string): DocText {
+  const where = `biblioteca/${file}`;
+  const { data, content } = matter(raw.replace(/\r\n/g, "\n"));
+  if (typeof data.title !== "string" || !data.title.trim()) throw new DocError(`${where}: falta 'title'`);
+  const body = content.replace(/^\s+/, "");
+  if (!body.trim()) throw new DocError(`${where}: tradução sem texto`);
+  return {
+    title: data.title.trim(),
+    description: typeof data.description === "string" ? data.description.trim() : "",
+    body,
+    ...countWords(body),
+    headings: headingsOf(body),
+  };
+}
+
+/** O post no idioma pedido (o que faltar na tradução fica em pt). */
+export function translateDoc<T extends DocMeta>(doc: T, tr: DocText | undefined): T {
+  if (!tr) return doc;
+  const { body, ...text } = tr;
+  return { ...doc, ...text, description: text.description || doc.description, ...("body" in doc ? { body } : {}) };
 }
 
 /** Série com as partes já ordenadas (só as visíveis para quem está lendo). */
@@ -160,7 +191,14 @@ export function parseSeries(raw: string): Series[] {
     if (scene !== null && (!Number.isInteger(scene) || scene < 1 || scene > SCENES)) {
       throw new DocError(`biblioteca/series.yml item ${i} ('${s.id}'): 'scene' vai de 1 a ${SCENES}`);
     }
-    return { id: s.id, title: s.title, description: typeof s.description === "string" ? s.description.trim() : "", order: i, scene };
+    const translations: Series["translations"] = {};
+    if (s.en !== undefined) {
+      if (typeof s.en?.title !== "string" || !s.en.title.trim()) {
+        throw new DocError(`biblioteca/series.yml item ${i} ('${s.id}'): 'en' precisa de 'title'`);
+      }
+      translations.en = { title: s.en.title.trim(), description: String(s.en.description ?? "").trim() };
+    }
+    return { id: s.id, title: s.title, description: typeof s.description === "string" ? s.description.trim() : "", order: i, scene, translations };
   });
 }
 

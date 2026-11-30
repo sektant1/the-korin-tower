@@ -38,7 +38,7 @@ export function ClickableLog({ text, onJump }: { text: string; onJump(line: numb
     const line = Number(m[1] ?? m[3]);
     const col = Number(m[2] ?? 1);
     parts.push(
-      <button key={m.index} type="button" className="loc-link" onClick={() => onJump(line, col)} title={`Ir para a linha ${line}`}>
+      <button key={m.index} type="button" className="loc-link" onClick={() => onJump(line, col)} title={`Go to line ${line}`}>
         {m[0]}
       </button>,
     );
@@ -50,10 +50,10 @@ export function ClickableLog({ text, onJump }: { text: string; onJump(line: numb
 
 const VERDICT: Record<TestOutcome["verdict"], string> = {
   AC: "ok",
-  WA: "resposta errada",
-  TLE: "tempo esgotado",
-  RE: "erro de execução",
-  OLE: "saída grande demais",
+  WA: "wrong answer",
+  TLE: "time limit exceeded",
+  RE: "runtime error",
+  OLE: "output limit exceeded",
 };
 
 /** "24 ms · 1,2 MB · exit 1": só o que existe e só o que importa. */
@@ -81,9 +81,9 @@ function Diff({ expected, actual }: { expected: string; actual: string }) {
       <table className="diff">
         <thead>
           <tr>
-            <th scope="col">linha</th>
-            <th scope="col">esperado</th>
-            <th scope="col">seu programa</th>
+            <th scope="col">line</th>
+            <th scope="col">expected</th>
+            <th scope="col">your program</th>
           </tr>
         </thead>
         <tbody>
@@ -98,14 +98,14 @@ function Diff({ expected, actual }: { expected: string; actual: string }) {
       </table>
       {cut && (
         <p className="out-dim">
-          mostrando {MAX_DIFF_ROWS} de {n} linhas
+          showing {MAX_DIFF_ROWS} of {n} lines
         </p>
       )}
     </div>
   );
 }
 
-const SEV_LABEL = { error: "erro", warning: "aviso", note: "nota" } as const;
+const SEV_LABEL = { error: "error", warning: "warning", note: "note" } as const;
 const MAX_SNIPPET = 10;
 
 /** Um diagnóstico do compilador: onde, o quê e o trecho de código com o ^. */
@@ -118,7 +118,7 @@ function DiagnosticCard({ d, onJump }: { d: Diagnostic; onJump: Props["onJump"] 
         <span className="diag-sev">{SEV_LABEL[d.severity]}</span>
         {d.line != null &&
           (userFile ? (
-            <button type="button" className="loc-link" onClick={() => onJump(d.line!, d.col ?? 1)} title={`Ir para a linha ${d.line}`}>
+            <button type="button" className="loc-link" onClick={() => onJump(d.line!, d.col ?? 1)} title={`Go to line ${d.line}`}>
               linha {d.line}
               {d.col ? `:${d.col}` : ""}
             </button>
@@ -148,7 +148,7 @@ function CompilerLog({ text, language, onJump, failed }: { text: string; languag
         ))}
       </ul>
       <details className="out-raw">
-        <summary>saída completa do {language === "python" ? "Python" : "compilador"}</summary>
+        <summary>full {language === "python" ? "Python" : "compiler"} output</summary>
         <ClickableLog text={text} onJump={onJump} />
       </details>
     </>
@@ -165,7 +165,7 @@ function splitTitle(title: string): [string, string] {
 function CodeAt({ line, codeLine, onJump, col }: { line: number; col?: number; codeLine?: Props["codeLine"]; onJump: Props["onJump"] }) {
   const code = codeLine?.(line);
   return (
-    <button type="button" className="err-code" onClick={() => onJump(line, col ?? 1)} title={`Ir para a linha ${line}`}>
+    <button type="button" className="err-code" onClick={() => onJump(line, col ?? 1)} title={`Go to line ${line}`}>
       <span className="err-ln">{line}</span>
       <code>{code?.trim() ? code.replace(/\s+$/, "") : `linha ${line}`}</code>
     </button>
@@ -184,7 +184,7 @@ function RuntimeError({ t, language, onJump, codeLine }: { t: Pick<TestOutcome, 
         {msg && <span className="err-msg">{msg}</span>}
       </div>
       {e.line != null && <CodeAt line={e.line} col={e.col} codeLine={codeLine} onJump={onJump} />}
-      {e.hint && <p className="err-hint">provável causa: {e.hint}</p>}
+      {e.hint && <p className="err-hint">likely cause: {e.hint}</p>}
     </div>
   );
 }
@@ -194,7 +194,7 @@ function RawStderr({ text, onJump, open }: { text: string; onJump: Props["onJump
   if (!text.trim()) return null;
   return (
     <details className="out-raw" open={open}>
-      <summary>{/Traceback/.test(text) ? "traceback completo" : "stderr"}</summary>
+      <summary>{/Traceback/.test(text) ? "full traceback" : "stderr"}</summary>
       <ClickableLog text={clipText(text, 8000)} onJump={onJump} />
     </details>
   );
@@ -206,7 +206,7 @@ function clipText(s: string, n = 2000) {
 
 function TestRow({ t, checker, language, open, onJump, codeLine }: { t: TestOutcome; checker: Props["checker"]; language: LanguageId; open: boolean; onJump: Props["onJump"]; codeLine?: Props["codeLine"] }) {
   const ok = t.verdict === "AC";
-  const name = t.hidden ? `${t.name} (oculto)` : t.name;
+  const name = t.hidden ? `${t.name} (hidden)` : t.name;
   const head = (
     <>
       <span className={ok ? "mark pass" : "mark fail"} aria-hidden="true">
@@ -234,11 +234,11 @@ function TestRow({ t, checker, language, open, onJump, codeLine }: { t: TestOutc
           {looksLikePpm(t.stdout) ? (
             checker === "ppm" ? (
               <div className="ppm-pair">
-                <PpmView text={t.expected} label="esperado" />
-                <PpmView text={t.stdout} label="seu programa" />
+                <PpmView text={t.expected} label="expected" />
+                <PpmView text={t.stdout} label="your program" />
               </div>
             ) : (
-              <PpmView text={t.stdout} label="seu programa" />
+              <PpmView text={t.stdout} label="your program" />
             )
           ) : (
             t.verdict === "WA" && <Diff expected={t.expected} actual={t.stdout} />
@@ -251,8 +251,8 @@ function TestRow({ t, checker, language, open, onJump, codeLine }: { t: TestOutc
           )}
           <RawStderr text={t.stderr} onJump={onJump} open={t.verdict !== "RE"} />
           <details className="test-input">
-            <summary>entrada deste teste</summary>
-            <pre className="out-pre">{clipText(t.input) || "(vazia)"}</pre>
+            <summary>this test's input</summary>
+            <pre className="out-pre">{clipText(t.input) || "(empty)"}</pre>
           </details>
         </div>
       </details>
@@ -268,7 +268,7 @@ export function OutputPanel({ state, checker, language, onJump, idle, codeLine }
           <p className="out-dim">
             {idle ?? (
               <>
-                <kbd>:run</kbd> executa com a entrada acima · <kbd>:test</kbd> roda os testes públicos · <kbd>:submit</kbd> envia
+                <kbd>:run</kbd> runs with the input above · <kbd>:test</kbd> runs the public tests · <kbd>:submit</kbd> submits
               </>
             )}
             <span className="caret"> _</span>
@@ -282,7 +282,7 @@ export function OutputPanel({ state, checker, language, onJump, idle, codeLine }
         {state.status === "error" && (
           <div className="err-card">
             <div className="err-title">
-              <span className="err-kind">não deu para rodar</span>
+              <span className="err-kind">couldn't run</span>
             </div>
             <p className="err-plain">{state.error}</p>
           </div>
@@ -308,8 +308,8 @@ function Done({ r, checker, language, onJump, codeLine }: { r: RunResponse; chec
     return (
       <>
         <div className="out-head bad">
-          {language === "python" ? "erro de sintaxe" : "não compilou"}
-          {n > 1 && <span className="out-head-meta">{n} erros</span>}
+          {language === "python" ? "syntax error" : "compilation failed"}
+          {n > 1 && <span className="out-head-meta">{n} errors</span>}
         </div>
         <CompilerLog text={r.compile.output} language={language} onJump={onJump} failed />
         {notes}
@@ -320,7 +320,7 @@ function Done({ r, checker, language, onJump, codeLine }: { r: RunResponse; chec
   const warnCount = parseDiagnostics(language, r.compile.output).filter((d) => d.severity === "warning").length;
   const warnings = r.compile.output.trim() ? (
     <details className="out-warnings">
-      <summary>{warnCount ? `${warnCount} aviso(s) do compilador` : "avisos do compilador"}</summary>
+      <summary>{warnCount ? `${warnCount} compiler warning(s)` : "compiler warnings"}</summary>
       <CompilerLog text={r.compile.output} language={language} onJump={onJump} failed={false} />
     </details>
   ) : null;
@@ -333,7 +333,7 @@ function Done({ r, checker, language, onJump, codeLine }: { r: RunResponse; chec
       <>
         {run && (
           <div className={`out-head ${failed ? "bad" : "ok"}`}>
-            {failed ? VERDICT[run.verdict] : "programa terminou"}
+            {failed ? VERDICT[run.verdict] : "program finished"}
             <span className="out-head-meta">{metrics(run, true)}</span>
           </div>
         )}
@@ -344,7 +344,7 @@ function Done({ r, checker, language, onJump, codeLine }: { r: RunResponse; chec
               <span className="err-kind">{VERDICT[run.verdict]}</span>
               <span className="err-msg">{run.message}</span>
             </div>
-            {run.verdict === "TLE" && <p className="err-hint">provável causa: laço que nunca termina, ou um algoritmo lento demais para a entrada</p>}
+            {run.verdict === "TLE" && <p className="err-hint">likely cause: a loop that never ends, or an algorithm too slow for the input</p>}
           </div>
         )}
         {warnings}
@@ -353,8 +353,8 @@ function Done({ r, checker, language, onJump, codeLine }: { r: RunResponse; chec
             {looksLikePpm(run.stdout) && <PpmView text={run.stdout} label="stdout" />}
             {(run.stdout || !failed) && (
               <>
-                {failed && <div className="io-label">saída até o erro</div>}
-                <pre className="out-pre">{run.stdout.length > 20000 ? run.stdout.slice(0, 20000) + "\n… (cortado)" : run.stdout || "(sem saída)"}</pre>
+                {failed && <div className="io-label">output before the error</div>}
+                <pre className="out-pre">{run.stdout.length > 20000 ? run.stdout.slice(0, 20000) + "\n… (cut)" : run.stdout || "(no output)"}</pre>
               </>
             )}
             <RawStderr text={run.stderr} onJump={onJump} open={!failed} />
@@ -374,17 +374,17 @@ function Done({ r, checker, language, onJump, codeLine }: { r: RunResponse; chec
       {r.allPassed ? (
         <div className="out-head ok">
           {submitted && <Gif gif={GIFS.sphere} height={20} />}
-          {submitted ? "resolvido" : "testes públicos ok"}
+          {submitted ? "solved" : "public tests ok"}
           <span className="out-head-meta">
-            {passed}/{total} testes{!submitted && " · :submit roda os ocultos"}
+            {passed}/{total} tests{!submitted && " · :submit runs the hidden ones"}
             {wall}
           </span>
         </div>
       ) : (
         <div className="out-head bad">
-          {submitted ? "reprovado" : "ainda não"}
+          {submitted ? "rejected" : "not yet"}
           <span className="out-head-meta">
-            {passed}/{total} testes
+            {passed}/{total} tests
             {wall}
           </span>
         </div>

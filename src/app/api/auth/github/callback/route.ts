@@ -1,4 +1,5 @@
 import { timingSafeEqual } from "node:crypto";
+import type { AuthErrorCode } from "@/lib/auth/errors";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { githubConfig, OAUTH_COOKIE, OAUTH_PATH, usernameFromGithub } from "@/lib/auth/github";
@@ -10,7 +11,8 @@ type Config = NonNullable<ReturnType<typeof githubConfig>>;
 
 // APP_URL, e não req.url: atrás do proxy reverso o host da requisição pode ser o interno.
 const back = (path: string) => NextResponse.redirect(new URL(path, process.env.APP_URL));
-const fail = (msg: string) => back(`/entrar?erro=${encodeURIComponent(msg)}`);
+/** Volta para /entrar com o código do erro; a página mostra a mensagem no idioma do visitante. */
+const fail = (code: AuthErrorCode) => back(`/entrar?erro=${code}`);
 
 function sameState(a: string, b: string) {
   const x = Buffer.from(a);
@@ -35,7 +37,7 @@ async function githubUser(code: string, cfg: Config): Promise<{ id: string; logi
 
 export async function GET(req: Request) {
   const cfg = githubConfig();
-  if (!cfg) return NextResponse.json({ error: "login com GitHub não configurado" }, { status: 404 });
+  if (!cfg) return NextResponse.json({ error: "GitHub login is not configured" }, { status: 404 });
   const jar = await cookies();
   const raw = jar.get(OAUTH_COOKIE)?.value;
   jar.delete({ name: OAUTH_COOKIE, path: OAUTH_PATH });
@@ -49,7 +51,7 @@ export async function GET(req: Request) {
   const params = new URL(req.url).searchParams;
   const code = params.get("code");
   if (!code || typeof saved.state !== "string" || !sameState(params.get("state") ?? "", saved.state)) {
-    return fail("o login com GitHub expirou; tente de novo");
+    return fail("githubExpired");
   }
 
   let gh: Awaited<ReturnType<typeof githubUser>> = null;
@@ -58,7 +60,7 @@ export async function GET(req: Request) {
   } catch (e) {
     console.error("[github]", e);
   }
-  if (!gh) return fail("o GitHub não confirmou o login");
+  if (!gh) return fail("githubFailed");
 
   // 1) conta já ligada a esse GitHub: entra.
   const linked = await prisma.user.findUnique({ where: { githubId: gh.id }, select: { id: true } });
@@ -73,7 +75,7 @@ export async function GET(req: Request) {
     return back("/conta");
   }
   // 3) conta nova: precisa de convite.
-  if (typeof saved.invite !== "string" || !saved.invite) return fail("essa conta GitHub não tem cadastro: informe um código de convite");
+  if (typeof saved.invite !== "string" || !saved.invite) return fail("githubNoAccount");
   let username = usernameFromGithub(gh.login);
   if (await prisma.user.findUnique({ where: { username }, select: { id: true } })) {
     username = `${username.slice(0, 15)}-${gh.id.slice(-4)}`;
@@ -82,7 +84,7 @@ export async function GET(req: Request) {
     const user = await createUserWithInvite(saved.invite, { username, githubId: gh.id });
     await startSession(user.id);
   } catch (e) {
-    if (e instanceof InviteError) return fail(e.message);
+    if (e instanceof InviteError) return fail(e.code);
     throw e;
   }
   return back("/");

@@ -4,20 +4,20 @@ import { syncAchievementsQuietly } from "@/lib/achievements-server";
 import type { PostState } from "@/components/PostForm";
 import { getCurrentUser } from "@/lib/auth/session";
 import { prisma } from "@/lib/db";
-import { COMMENT_MAX, postingLimit } from "@/lib/social";
-import { cleanUserText } from "@/lib/user-text";
+import { getTranslations } from "next-intl/server";
+import { checkPost } from "@/lib/posting";
+import { COMMENT_MAX } from "@/lib/social";
 
 export async function addComment(_prev: PostState, form: FormData): Promise<PostState> {
   const me = await getCurrentUser();
-  if (!me) return { error: "entre na sua conta para comentar" };
+  const t = await getTranslations("posting");
+  if (!me) return { error: t("signInToComment") };
   const slug = form.get("slug");
   const challenge = typeof slug === "string" ? await prisma.challenge.findUnique({ where: { slug }, select: { id: true } }) : null;
-  if (!challenge) return { error: "desafio não encontrado" };
-  const clean = cleanUserText(form.get("text"), COMMENT_MAX);
-  if (!clean.ok) return { error: clean.error };
-  const wait = await postingLimit(me.id);
-  if (wait) return { error: wait };
-  await prisma.comment.create({ data: { challengeId: challenge.id, userId: me.id, body: clean.text } });
+  if (!challenge) return { error: t("challengeNotFound") };
+  const post = await checkPost(me.id, form.get("text"), COMMENT_MAX);
+  if ("error" in post) return post;
+  await prisma.comment.create({ data: { challengeId: challenge.id, userId: me.id, body: post.text } });
   // Conquista nova: refresh() traz o layout de volta com o aviso pendente (toast).
   if ((await syncAchievementsQuietly(me.id)).length) refresh();
   revalidatePath(`/desafio/${slug}`);

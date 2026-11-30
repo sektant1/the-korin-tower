@@ -48,11 +48,11 @@ export async function listComments(viewer: Viewer, challengeId: string): Promise
   return rows.map((r) => ({ id: r.id, username: r.user.username, avatar: r.user.avatar, text: r.body, createdAt: r.createdAt, mine: canDelete(viewer, r.userId) }));
 }
 
-/** 5 mensagens por minuto por usuário (e por IP, para quem tem várias contas). */
-export async function postingLimit(userId: string): Promise<string | null> {
+/** 5 mensagens por minuto por usuário (e por IP, para quem tem várias contas). Devolve os segundos de espera, ou null. */
+export async function postingLimit(userId: string): Promise<number | null> {
   for (const key of [`post:user:${userId}`, `post:ip:${clientKey(await headers())}`]) {
     const r = rateLimit(key, 5);
-    if (!r.ok) return `calma! espere ${r.retryAfterS}s para escrever de novo`;
+    if (!r.ok) return r.retryAfterS;
   }
   return null;
 }

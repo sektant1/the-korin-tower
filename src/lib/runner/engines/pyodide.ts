@@ -80,7 +80,7 @@ export class PyodideEngine implements Engine {
   }
 
   private async boot() {
-    this.setStage("preparando o cache");
+    this.setStage("preparing the cache");
     await this.beforeBoot().catch(() => {});
     // Arquivo estático (fora do bundler): o Pyodide exige module worker de verdade.
     const w = new Worker("/runtime/pyodide-worker.mjs", { type: "module", name: "korin-python" });
@@ -89,9 +89,9 @@ export class PyodideEngine implements Engine {
       w.onmessage = (e: MessageEvent<PyReply>) => {
         if (e.data.type === "stage") this.setStage(e.data.text);
         else if (e.data.type === "booted") resolve();
-        else if (e.data.type === "bootError") reject(new Error(`o Python não subiu: ${e.data.error}`));
+        else if (e.data.type === "bootError") reject(new Error(`Python failed to start: ${e.data.error}`));
       };
-      w.onerror = (e) => reject(new Error(`o Python não subiu: ${e.message || "erro no Worker"}`));
+      w.onerror = (e) => reject(new Error(`Python failed to start: ${e.message || "Worker error"}`));
       w.postMessage({ type: "boot", indexURL: PYODIDE_INDEX_URL } satisfies PyRequest);
     });
   }
@@ -120,7 +120,7 @@ export class PyodideEngine implements Engine {
     const id = this.nextId++;
     const runs: (RawRun | null)[] = req.stdins.map(() => null);
     let compile = { ok: true, output: "" };
-    req.onPhase?.("compiling", "compilando (checando a sintaxe)");
+    req.onPhase?.("compiling", "compiling (checking syntax)");
 
     return new Promise<EngineResult>((resolve, reject) => {
       let killTimer: ReturnType<typeof setTimeout> | undefined;
@@ -150,11 +150,11 @@ export class PyodideEngine implements Engine {
       w.onerror = (e) => {
         clearTimeout(killTimer);
         this.recycle();
-        reject(new Error(`o Worker do Python caiu: ${e.message || "erro desconhecido"}`));
+        reject(new Error(`the Python Worker crashed: ${e.message || "unknown error"}`));
       };
       w.onmessage = (e: MessageEvent<PyReply>) => {
         const m = e.data;
-        if (m.type === "stage") return req.onPhase?.(m.text.startsWith("compilando") ? "compiling" : "running", m.text);
+        if (m.type === "stage") return req.onPhase?.(m.text.startsWith("compiling") ? "compiling" : "running", m.text);
         if (!("id" in m) || m.id !== id) return;
         if (m.type === "compiled") compile = { ok: m.ok, output: m.output };
         else if (m.type === "start") {
@@ -168,7 +168,7 @@ export class PyodideEngine implements Engine {
         else if (m.type === "fatal") {
           clearTimeout(killTimer);
           this.recycle();
-          reject(new Error(`erro interno do Python: ${m.error}`));
+          reject(new Error(`internal Python error: ${m.error}`));
         }
       };
       w.postMessage({ type: "exec", id, source: req.source, stdins: req.stdins, timeLimitMs: req.timeLimitMs, maxOutputBytes: MAX_OUTPUT_BYTES } satisfies PyRequest);

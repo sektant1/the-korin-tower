@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { TRACKS_ENABLED } from "@/lib/features";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -56,18 +57,20 @@ interface Props {
 }
 
 type Mode = "run" | "test" | "submit";
+// Console, barra de status e comandos do editor ficam em inglês em qualquer idioma do site.
 const MODE_LABEL: Record<Mode, string> = {
-  run: "compilando e executando",
-  test: "compilando e rodando os testes públicos",
-  submit: "compilando e rodando todos os testes",
+  run: "compiling and running",
+  test: "compiling and running the public tests",
+  submit: "compiling and running all tests",
 };
 /** Texto do painel em cada fase: a etapa que o motor contou, ou a da fase. */
 function phaseLabel(mode: Mode, phase: Phase, detail?: string): string {
-  if (phase === "loading") return `loading: ${detail ?? "subindo o Python"}...`;
+  if (phase === "loading") return `loading: ${detail ?? "starting Python"}...`;
   return `${detail ?? MODE_LABEL[mode]}...`;
 }
 
 export function ChallengeWorkspace(p: Props) {
+  const t = useTranslations("workspace");
   const router = useRouter();
   const [settings] = useSettings();
   const account = useAccount();
@@ -115,7 +118,7 @@ export function ChallengeWorkspace(p: Props) {
     const { code, restored } = drafts.open(start);
     if (start !== lang) setLang(start);
     if (code !== initialCode) setEditorText(code);
-    if (restored) flash(logged ? "rascunho da conta restaurado" : "rascunho restaurado");
+    if (restored) flash(logged ? "account draft restored" : "draft restored");
     const n = Math.min(p.saved ? p.saved.hintsRevealed : loadHintsRevealed(p.slug), p.hintsTotal);
     if (n > 0) {
       Promise.all(Array.from({ length: n }, (_, i) => fetch(`/api/challenges/${p.slug}/hints/${i}`, { method: "POST" }).then((r) => r.json())))
@@ -131,7 +134,7 @@ export function ChallengeWorkspace(p: Props) {
       const file = LANGUAGES[lang].file;
       void drafts.save(lang, code).then((r) => {
         if (!r.ok) flash(`E212: ${r.error}`);
-        else if (explicit) flash(r.where === "account" ? `"${file}" salvo na conta` : `"${file}" salvo (rascunho local)`);
+        else if (explicit) flash(r.where === "account" ? `"${file}" saved to your account` : `"${file}" saved (local draft)`);
       });
     },
     [drafts, lang, flash],
@@ -163,11 +166,11 @@ export function ChallengeWorkspace(p: Props) {
     (awarded: number | undefined) => {
       if (awarded === undefined) {
         setProgress(p.slug, "solved");
-        flash("resolvido! entre na sua conta para pontuar e ver a solução");
+        flash("solved! sign in to score points and see the solution");
         return;
       }
       router.refresh(); // traz o progresso novo do banco (placar e conquistas novas, que viram toast)
-      flash(awarded > 0 ? `resolvido! +${awarded} pontos. solução liberada` : "resolvido de novo. solução liberada");
+      flash(awarded > 0 ? `solved! +${awarded} points. solution unlocked` : "solved again. solution unlocked");
     },
     [flash, p.slug, router],
   );
@@ -206,9 +209,9 @@ export function ChallengeWorkspace(p: Props) {
       }
       let tests = p.publicTests;
       if (mode === "submit") {
-        setOutput({ status: "running", label: "baixando os testes..." });
+        setOutput({ status: "running", label: "downloading the tests..." });
         const res = await fetch(`/api/challenges/${p.slug}/tests`);
-        if (!res.ok) throw new Error(`não consegui baixar os testes (HTTP ${res.status})`);
+        if (!res.ok) throw new Error(`couldn't download the tests (HTTP ${res.status})`);
         tests = ((await res.json()) as { tests: IoTestCase[] }).tests;
       }
       const r = await runner.runAndTest(code, "python", tests, opts);
@@ -216,9 +219,9 @@ export function ChallengeWorkspace(p: Props) {
       setOutput({ status: "done", response: local });
       if (mode !== "submit" || !local.allPassed) return;
       if (!logged) return celebrate(undefined); // convidado: progresso só no navegador
-      setOutput({ status: "running", label: "aprovado! registrando na sua conta..." });
+      setOutput({ status: "running", label: "accepted! saving to your account..." });
       const server = await send({ language: "python", source, mode, verdict: { allPassed: true, timesMs: r.tests.map((t) => t.timeMs) } });
-      if (!server) return setOutput({ status: "done", response: { ...local, warnings: [...local.warnings, "não registrou na conta; tente enviar de novo"] } });
+      if (!server) return setOutput({ status: "done", response: { ...local, warnings: [...local.warnings, "it wasn't saved to your account; try submitting again"] } });
       setOutput({ status: "done", response: { ...local, awarded: server.mode === "submit" ? server.awarded : undefined } });
       celebrate(server.mode === "submit" ? server.awarded : undefined);
     },
@@ -237,7 +240,7 @@ export function ChallengeWorkspace(p: Props) {
         const { flags, rejected } = acceptsFlags(lang) ? sanitizeFlags(settings.flags[lang]) : { flags: [], rejected: [] };
         const r = await send({ language: lang, source, mode, stdin: mode === "run" ? stdin : undefined, flags: flags.join(" ") });
         if (!r) return;
-        if (rejected.length) r.warnings = [...r.warnings, `flags ignoradas (não permitidas): ${rejected.join(" ")}`];
+        if (rejected.length) r.warnings = [...r.warnings, `ignored flags (not allowed): ${rejected.join(" ")}`];
         setOutput({ status: "done", response: r });
         if (r.mode === "submit" && r.allPassed) celebrate(r.awarded);
       } catch (e) {
@@ -249,11 +252,11 @@ export function ChallengeWorkspace(p: Props) {
 
   const nextHint = useCallback(async () => {
     if (hints.length >= p.hintsTotal) {
-      flash(p.hintsTotal ? "não há mais dicas" : "este desafio não tem dicas");
+      flash(p.hintsTotal ? "no more hints" : "this challenge has no hints");
       return;
     }
     const r = await fetch(`/api/challenges/${p.slug}/hints/${hints.length}`, { method: "POST" });
-    if (!r.ok) return flash("não consegui buscar a dica");
+    if (!r.ok) return flash("couldn't fetch the hint");
     const { html } = await r.json();
     setTab("hints");
     setHints((h) => {
@@ -315,14 +318,14 @@ export function ChallengeWorkspace(p: Props) {
     setConfirm(null);
     if (confirm === "giveup") {
       const r = await fetch(`/api/challenges/${p.slug}/giveup`, { method: "POST" });
-      if (!r.ok) return flash("não consegui registrar a desistência");
+      if (!r.ok) return flash("couldn't register giving up");
       router.refresh();
       await loadSolution();
       setTab("sol");
     } else if (confirm === "reset") {
       clearTimeout(saveTimer.current);
       setEditorText(drafts.template(lang));
-      flash("template restaurado");
+      flash("template restored");
       void drafts.reset(lang).then((r) => r.ok || flash(`E212: ${r.error}`));
     }
   };
@@ -331,27 +334,27 @@ export function ChallengeWorkspace(p: Props) {
   const codeLine = useCallback((n: number) => editor.current?.getValue().split("\n")[n - 1], []);
 
   const fkeys = [
-    { cmd: ":w", label: "Salvar", run: commands.save },
-    { cmd: ":run", label: "Executar", run: commands.run },
-    { cmd: ":test", label: "Testar", run: commands.test },
-    { cmd: ":submit", label: "Enviar", run: commands.submit },
-    { cmd: ":stdin", label: "Entrada", run: commands.stdin },
-    { cmd: ":out", label: "Saída", run: commands.output },
-    { cmd: ":q", label: "Sair", run: commands.quit },
+    { cmd: ":w", label: "Save", run: commands.save },
+    { cmd: ":run", label: "Run", run: commands.run },
+    { cmd: ":test", label: "Test", run: commands.test },
+    { cmd: ":submit", label: "Submit", run: commands.submit },
+    { cmd: ":stdin", label: "Input", run: commands.stdin },
+    { cmd: ":out", label: "Output", run: commands.output },
+    { cmd: ":q", label: "Quit", run: commands.quit },
   ];
 
   const tabs = [
-    { id: "out", label: "Saída" },
-    { id: "hints", label: `Dicas ${hints.length}/${p.hintsTotal}` },
-    { id: "sol", label: "Solução" },
+    { id: "out", label: t("tabOutput") },
+    { id: "hints", label: t("tabHints", { n: hints.length, total: p.hintsTotal }) },
+    { id: "sol", label: t("tabSolution") },
   ] as const;
 
   const editorPane = (
       <div className="ws-editor">
-        <div className="toolbar98" role="toolbar" aria-label="Ações do editor">
+        <div className="toolbar98" role="toolbar" aria-label={"Editor actions"}>
           {p.languages.length > 1 && (
             <label>
-              Linguagem{" "}
+              {"Language"}{" "}
               <select value={lang} onChange={(e) => switchLang(e.target.value as LanguageId)} className="select98">
                 {p.languages.map((l) => (
                   <option key={l} value={l}>
@@ -362,16 +365,16 @@ export function ChallengeWorkspace(p: Props) {
             </label>
           )}
           <button type="button" className="btn98" onClick={() => execute("run")} disabled={busy} title=":run">
-            ▶ Executar
+            {"\u25b6 Run"}
           </button>
           <button type="button" className="btn98" onClick={() => execute("test")} disabled={busy} title=":test">
-            Testar
+            {"Test"}
           </button>
           <button type="button" className="btn98 primary" onClick={() => execute("submit")} disabled={busy} title=":submit">
-            Enviar
+            {"Submit"}
           </button>
-          <button type="button" className="btn98" onClick={() => setConfirm("reset")} disabled={busy} title="apaga o rascunho desta linguagem e volta ao template">
-            Reset
+          <button type="button" className="btn98" onClick={() => setConfirm("reset")} disabled={busy} title={"deletes this language's draft and goes back to the template"}>
+            {"Reset"}
           </button>
           <label className="check98">
             <input type="checkbox" checked={settings.vim} onChange={(e) => updateSettings({ vim: e.target.checked })} /> Vim
@@ -392,9 +395,9 @@ export function ChallengeWorkspace(p: Props) {
           onChange={onChange}
         />
         {/* Barra de teclas estilo editor de DOS: mostra o comando ex e também executa no clique. */}
-        <div className="fkeys" role="toolbar" aria-label="Comandos do editor">
+        <div className="fkeys" role="toolbar" aria-label={"Editor commands"}>
           {fkeys.map((k) => (
-            <button key={k.cmd} type="button" className="fkey" onClick={k.run} title={`Digite ${k.cmd} no modo normal`}>
+            <button key={k.cmd} type="button" className="fkey" onClick={k.run} title={`Type ${k.cmd} in normal mode`}>
               <span className="fkey-cmd">{k.cmd}</span>
               <span className="fkey-label">{k.label}</span>
             </button>
@@ -406,19 +409,19 @@ export function ChallengeWorkspace(p: Props) {
   const ioPane = (
       <div className="ws-io">
         <NextStepBar slug={p.slug} trackId={p.trackId} />
-        <div className="tabs98" role="tablist" aria-label="Painel de saída">
-          {tabs.map((t) => (
+        <div className="tabs98" role="tablist" aria-label={"Output panel"}>
+          {tabs.map((x) => (
             <button
-              key={t.id}
+              key={x.id}
               type="button"
               role="tab"
-              id={`tab-${t.id}`}
-              aria-selected={tab === t.id}
+              id={`tab-${x.id}`}
+              aria-selected={tab === x.id}
               aria-controls="ws-panel"
-              className={tab === t.id ? "tab98 active" : "tab98"}
-              onClick={() => setTab(t.id)}
+              className={tab === x.id ? "tab98 active" : "tab98"}
+              onClick={() => setTab(x.id)}
             >
-              {t.label}
+              {x.label}
             </button>
           ))}
         </div>
@@ -427,7 +430,7 @@ export function ChallengeWorkspace(p: Props) {
           {/* A aba de saída fica montada (só escondida) para não perder o resultado. */}
           <div className="tab-out" hidden={tab !== "out"}>
             <label className="stdin-label" htmlFor="stdin">
-              Entrada (stdin) <span className="stdin-hint">Ctrl+Enter executa · Esc volta ao editor</span>
+              {"Input (stdin)"} <span className="stdin-hint">{"Ctrl+Enter runs \u00b7 Esc returns to the editor"}</span>
             </label>
             <textarea
               id="stdin"
@@ -453,7 +456,7 @@ export function ChallengeWorkspace(p: Props) {
           {tab === "hints" && (
             <div className="window-body">
               {hints.length === 0 && (
-                <p className="dim">Nenhuma dica revelada. Cada dica aberta antes de resolver tira {HINT_PENALTY * 100}% dos pontos deste desafio.</p>
+                <p className="dim">{t("noHintsRevealed", { percent: HINT_PENALTY * 100 })}</p>
               )}
               <ol className="hints">
                 {hints.map((h, i) => (
@@ -462,7 +465,7 @@ export function ChallengeWorkspace(p: Props) {
               </ol>
               {hints.length < p.hintsTotal && (
                 <button type="button" className="btn98 small" onClick={() => nextHint()}>
-                  Revelar dica {hints.length + 1} de {p.hintsTotal}
+                  {t("revealHint", { n: hints.length + 1, total: p.hintsTotal })}
                 </button>
               )}
             </div>
@@ -470,27 +473,27 @@ export function ChallengeWorkspace(p: Props) {
 
           {tab === "sol" && (
             <div className="window-body">
-              {!p.hasSolution && <p className="dim">Este desafio não tem solução de referência.</p>}
+              {!p.hasSolution && <p className="dim">{t("noSolution")}</p>}
               {p.hasSolution && !logged && (
                 <p>
-                  A solução de referência abre para quem tem conta.{" "}
+                  {t("solutionNeedsAccount")}{" "}
                   <a href={`/entrar?next=/desafio/${p.slug}`} className="btn98 small">
-                    Entrar
+                    {t("signIn")}
                   </a>
-                  {status === "solved" && <span className="dim"> Você resolveu sem login. Entre e envie de novo para pontuar.</span>}
+                  {status === "solved" && <span className="dim"> {t("solvedNoLogin")}</span>}
                 </p>
               )}
               {p.hasSolution && logged && !status && (
                 <p>
-                  A solução abre quando você passar em todos os testes, ou se desistir. Desistir zera os pontos deste desafio.{" "}
+                  {t("solutionLocked")}{" "}
                   <button type="button" className="btn98 small" onClick={() => setConfirm("giveup")}>
-                    Desistir
+                    {t("giveUp")}
                   </button>
                 </p>
               )}
               {logged && status && solution && (
                 <>
-                  <p>{status === "solved" ? "Resolvido. Compare com a referência:" : "Você desistiu. A referência:"}</p>
+                  <p>{status === "solved" ? t("solvedCompare") : t("gaveUpReference")}</p>
                   {Object.entries(solution).map(([l, code]) => (
                     <details key={l} open={l === lang}>
                       <summary>{LANGUAGES[l as LanguageId].label}</summary>
@@ -504,13 +507,13 @@ export function ChallengeWorkspace(p: Props) {
               {logged && status && others && others.length > 0 && (
                 <section className="others" aria-labelledby="others-title">
                   <h3 id="others-title" className="section-title">
-                    Soluções de outros jogadores ({others.length})
+                    {t("othersTitle", { n: others.length })}
                   </h3>
                   {others.map((o) => (
                     <details key={`${o.username}:${o.language}`}>
                       <summary>
                         <b>{o.username}</b> · {LANGUAGES[o.language].label} · {o.bytes} bytes{o.timeMs != null ? ` · ${o.timeMs} ms` : ""}
-                        {o.username === account?.username ? " (você)" : ""}
+                        {o.username === account?.username ? t("you") : ""}
                       </summary>
                       <pre className="code-block">
                         <code>{o.code}</code>
@@ -521,7 +524,7 @@ export function ChallengeWorkspace(p: Props) {
               )}
               <p>
                 <button type="button" className="btn98 small" onClick={() => setConfirm("reset")}>
-                  Restaurar o template
+                  {t("restoreTemplate")}
                 </button>
               </p>
             </div>
@@ -537,16 +540,16 @@ export function ChallengeWorkspace(p: Props) {
         <div className="dialog-backdrop" role="presentation" onClick={() => setConfirm(null)} onKeyDown={(e) => e.key === "Escape" && setConfirm(null)}>
           <div className="window98 dialog" role="alertdialog" aria-modal="true" aria-labelledby="dlg-title" onClick={(e) => e.stopPropagation()}>
             <h2 className="title-bar" id="dlg-title">
-              Confirmar
+              {t("confirm")}
             </h2>
             <div className="window-body">
-              <p>{confirm === "giveup" ? "Desistir e ver a solução? Este desafio deixa de valer pontos." : "Apagar o rascunho e voltar ao template?"}</p>
+              <p>{confirm === "giveup" ? t("confirmGiveUp") : t("confirmReset")}</p>
               <div className="dialog-actions">
                 <button type="button" className="btn98 primary" onClick={doConfirm} autoFocus>
-                  OK
+                  {t("ok")}
                 </button>
                 <button type="button" className="btn98" onClick={() => setConfirm(null)}>
-                  Cancelar
+                  {t("cancel")}
                 </button>
               </div>
             </div>
@@ -562,7 +565,7 @@ export function EngineBadge({ status, stage }: { status: ReturnType<typeof useEn
   if (status === "ready" || status === "idle") return null;
   return (
     <span className={`engine-badge ${status}`} role="status" aria-live="polite" title={stage}>
-      {status === "loading" ? `loading${stage ? `: ${stage}` : ""}` : "erro ao carregar o Python"}
+      {status === "loading" ? `loading${stage ? `: ${stage}` : ""}` : "failed to load Python"}
     </span>
   );
 }

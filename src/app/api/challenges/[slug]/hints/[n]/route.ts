@@ -10,10 +10,10 @@ import { recordHint } from "@/lib/progress";
 export async function POST(req: Request, ctx: { params: Promise<{ slug: string; n: string }> }) {
   const { slug, n } = await ctx.params;
   const c = await getChallenge(slug);
-  if (!c) return NextResponse.json({ error: "desafio não encontrado" }, { status: 404 });
+  if (!c) return NextResponse.json({ error: "challenge not found" }, { status: 404 });
   const i = Number(n);
   if (!Number.isInteger(i) || i < 0 || i >= c.hints.length) {
-    return NextResponse.json({ error: "dica inexistente" }, { status: 404 });
+    return NextResponse.json({ error: "no such hint" }, { status: 404 });
   }
   const user = await getCurrentUser();
   if (user) await recordHint(user.id, c.id, i);

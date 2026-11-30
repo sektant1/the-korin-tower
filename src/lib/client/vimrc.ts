@@ -35,7 +35,7 @@ export function parseVimrc(text: string): ParsedVimrc {
       out.options[s[1]] = s[2];
       return;
     }
-    out.errors.push(`linha ${i + 1}: não entendi "${line}" (suportado: [n|i|v]map, [n|i|v]noremap, set opção=valor)`);
+    out.errors.push(`line ${i + 1}: couldn't parse "${line}" (supported: [n|i|v]map, [n|i|v]noremap, set option=value)`);
   });
   return out;
 }

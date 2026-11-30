@@ -5,6 +5,10 @@ import { RuntimeWarmup } from "@/components/RuntimeWarmup";
 import { listUnseen, syncAchievementsQuietly } from "@/lib/achievements-server";
 import "./globals.css";
 import type { Metadata } from "next";
+import { NextIntlClientProvider } from "next-intl";
+import { getLocale, getTranslations } from "next-intl/server";
+import { HTML_LANG } from "@/i18n/config";
+import { LanguageSwitch } from "@/components/LanguageSwitch";
 import { Press_Start_2P } from "next/font/google";
 import Link from "next/link";
 import { AccountProvider, type AccountData } from "@/components/Account";
@@ -23,6 +27,7 @@ import { MobileMenu } from "@/components/MobileMenu";
 import { GIFS } from "@/lib/gifs";
 import { ButtonWall, Difficulty, BallDivider } from "@/components/Retro";
 import { NEWS } from "@/lib/site-content";
+import { formatDay } from "@/lib/biblioteca/kinds";
 import { getDaily } from "@/lib/daily";
 import { getProgressSummary, hallOfFame } from "@/lib/progress";
 import { DAILY_BONUS } from "@/lib/scoring";
@@ -42,12 +47,15 @@ const pixel = Press_Start_2P({
   display: "swap",
 });
 
-export const metadata: Metadata = {
-  title: { default: "The Korin Tower", template: "%s :: The Korin Tower" },
-  description: "Desafios de programação em C, C++, Rust e Python.",
-  icons: { icon: GIFS.sphere.src },
-  alternates: { types: { "application/rss+xml": "/feed.xml" } },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("meta");
+  return {
+    title: { default: "The Korin Tower", template: "%s :: The Korin Tower" },
+    description: t("description"),
+    icons: { icon: GIFS.sphere.src },
+    alternates: { types: { "application/rss+xml": "/feed.xml" } },
+  };
+}
 
 /** Esfera do Dragão em CSS no lugar de um "O" do logo (sem texto dentro: a base dela é a das letras). */
 function LogoBall() {
@@ -56,18 +64,18 @@ function LogoBall() {
 
 
 const MENU = [
-  { href: "/", label: "Home" },
-  { href: "/desafios", label: "A Torre" },
-  { href: "/trilhas", label: "Trilhas" },
-  { href: "/biblioteca", label: "Biblioteca" },
-  { href: "/compilador", label: "Compilador" },
-  { href: "/cli", label: "CLI" },
-  { href: "/hall-da-fama", label: "Hall of Fame" },
-  { href: "/galeria", label: "Galeria" },
-  { href: "/guestbook", label: "Guestbook" },
-  { href: "/sobre", label: "Sobre" },
-  { href: "/config", label: "Opções" },
-];
+  { href: "/", key: "home" },
+  { href: "/desafios", key: "tower" },
+  { href: "/trilhas", key: "tracks" },
+  { href: "/biblioteca", key: "library" },
+  { href: "/compilador", key: "compiler" },
+  { href: "/cli", key: "cli" },
+  { href: "/hall-da-fama", key: "hallOfFame" },
+  { href: "/galeria", key: "gallery" },
+  { href: "/guestbook", key: "guestbook" },
+  { href: "/sobre", key: "about" },
+  { href: "/config", key: "options" },
+] as const;
 
 async function loadAccount(): Promise<AccountData | null> {
   const user = await getCurrentUser();
@@ -100,19 +108,22 @@ export default async function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const [tower, fanart, account, daily, top] = await Promise.all([
+  const [tower, fanart, account, daily, top, locale, t, tn] = await Promise.all([
     getTowerData(),
     getFanart(),
     loadAccount(),
     getDaily(),
     hallOfFame(3),
+    getLocale(),
+    getTranslations("layout"),
+    getTranslations("nav"),
   ]);
   const menu = [
-    ...MENU,
+    ...MENU.map((m) => ({ href: m.href, label: tn(m.key) })),
     account
-      ? { href: "/conta", label: "Minha conta" }
-      : { href: "/entrar", label: "Entrar" },
-    ...(account?.isAdmin ? [{ href: "/admin", label: "Admin" }] : []),
+      ? { href: "/conta", label: tn("account") }
+      : { href: "/entrar", label: tn("signIn") },
+    ...(account?.isAdmin ? [{ href: "/admin", label: tn("admin") }] : []),
   ];
   const sideArt = fanart.gallery.length
     ? fanart.gallery[Math.floor(Math.random() * fanart.gallery.length)]
@@ -120,7 +131,7 @@ export default async function RootLayout({
 
   return (
     <html
-      lang="pt-BR"
+      lang={HTML_LANG[locale]}
       className={pixel.variable}
       suppressHydrationWarning
     >
@@ -131,10 +142,11 @@ export default async function RootLayout({
         <link rel="dns-prefetch" href="https://cdn.jsdelivr.net" />
       </head>
       <body>
+        <NextIntlClientProvider>
         <AccountProvider account={account}>
           <TowerProvider data={tower}>
             <a href="#conteudo" className="skip-link">
-              Pular para o conteúdo
+              {t("skipToContent")}
             </a>
             <SettingsApplier />
             <StarTrail />
@@ -147,7 +159,7 @@ export default async function RootLayout({
             {/* Cabeçalho: logo em Saiyan Sans (esferas no lugar dos "O") e o subtítulo, sobre o
                 cenário em pixel art de public/header-portal.svg. */}
             <header className="site-header">
-              <Link href="/" className="site-logo" aria-label="The Korin Tower, página inicial">
+              <Link href="/" className="site-logo" aria-label={t("logoLabel")}>
                 <span className="site-logo-the" aria-hidden="true">
                   THE
                 </span>
@@ -157,15 +169,16 @@ export default async function RootLayout({
                   WER
                 </span>
               </Link>
-              <p className="site-slogan">Desafios de Programação</p>
+              <p className="site-slogan">{t("slogan")}</p>
+              <LanguageSwitch />
             </header>
 
             <MobileMenu items={menu} />
 
             <div className="frame">
-              <nav className="sidebar" aria-label="Navegação principal">
+              <nav className="sidebar" aria-label={t("mainNav")}>
                 <div className="side-box">
-                  <h2 className="side-title">MENU</h2>
+                  <h2 className="side-title">{t("menu")}</h2>
                   <ul className="nav-list">
                     {menu.map((item) => (
                       <li key={item.href}>
@@ -176,7 +189,7 @@ export default async function RootLayout({
                 </div>
 
                 <div className="side-box">
-                  <h2 className="side-title">ANDARES</h2>
+                  <h2 className="side-title">{t("floors")}</h2>
                   <FloorNav />
                 </div>
               </nav>
@@ -188,31 +201,31 @@ export default async function RootLayout({
               {/* Direita: o jogador e o que muda todo dia. A esquerda fica só com navegação. */}
               <aside
                 className="sidebar sidebar-right"
-                aria-label="Jogador e novidades"
+                aria-label={t("rightSide")}
               >
                 <div className="side-box">
-                  <h2 className="side-title">JOGADOR</h2>
+                  <h2 className="side-title">{t("player")}</h2>
                   {account ? (
-                    <Link href="/conta#avatar" className="p1-avatar-link" title="Trocar avatar">
+                    <Link href="/conta#avatar" className="p1-avatar-link" title={t("changeAvatar")}>
                       <Avatar id={account.avatar} size="lg" className="p1-avatar" />
                     </Link>
                   ) : (
                     <GuestAvatar size="lg" className="p1-avatar" />
                   )}
                   <p className="p1-name">
-                    {account ? account.username : "convidado"}
+                    {account ? account.username : t("guest")}
                   </p>
                   <TowerPlayer />
                   {account ? (
                     <form action={logout} className="side-action">
                       <button type="submit" className="btn98 small">
-                        Sair
+                        {tn("signOut")}
                       </button>
                     </form>
                   ) : (
                     <p className="side-action">
                       <Link href="/entrar" className="btn98 small">
-                        Entrar
+                        {tn("signIn")}
                       </Link>
                     </p>
                   )}
@@ -220,21 +233,21 @@ export default async function RootLayout({
 
                 {daily && (
                   <div className="side-box">
-                    <h2 className="side-title">DESAFIO DO DIA</h2>
+                    <h2 className="side-title">{t("daily")}</h2>
                     <p className="side-daily-title">
                       <Link href={`/desafio/${daily.slug}`}>{daily.title}</Link>
                     </p>
                     <p className="side-daily-meta">
                       <Difficulty level={daily.difficulty} />{" "}
-                      <span>+{DAILY_BONUS * 100}% hoje</span>
+                      <span>{t("dailyBonus", { percent: DAILY_BONUS * 100 })}</span>
                     </p>
                     <p className="side-action">
                       <Link
                         href={`/desafio/${daily.slug}`}
                         className="btn98 small play"
-                        aria-label={`Jogar o desafio do dia: ${daily.title}`}
+                        aria-label={t("playDaily", { title: daily.title })}
                       >
-                        JOGAR{" "}
+                        {t("play")}{" "}
                         <span className="arrow" aria-hidden="true">
                           ►
                         </span>
@@ -244,9 +257,9 @@ export default async function RootLayout({
                 )}
 
                 <div className="side-box">
-                  <h2 className="side-title">TOP 3</h2>
+                  <h2 className="side-title">{t("top3")}</h2>
                   {top.length === 0 ? (
-                    <p className="side-empty">ninguém ainda</p>
+                    <p className="side-empty">{t("nobodyYet")}</p>
                   ) : (
                     <ol className="side-top">
                       {top.map((e, i) => (
@@ -268,14 +281,14 @@ export default async function RootLayout({
                   )}
                   <p className="side-action">
                     <Link href="/hall-da-fama" className="small">
-                      Hall of Fame
+                      {tn("hallOfFame")}
                     </Link>
                   </p>
                 </div>
 
                 {sideArt && (
                   <div className="side-box">
-                    <h2 className="side-title">GALERIA</h2>
+                    <h2 className="side-title">{t("gallery")}</h2>
                     <Link href="/galeria" className="side-art">
                       {/* eslint-disable-next-line @next/next/no-img-element -- GIF animado do dono do site */}
                       <img src={sideArt} alt={captionOf(sideArt)} />
@@ -284,7 +297,7 @@ export default async function RootLayout({
                 )}
 
                 <div className="side-box">
-                  <h2 className="side-title">BOTOES</h2>
+                  <h2 className="side-title">{t("buttons")}</h2>
                   <ButtonWall
                     className="side-buttons"
                     kinds={[
@@ -312,13 +325,13 @@ export default async function RootLayout({
             <footer className="site-footer">
               <BallDivider />
               <div className="webring" aria-label="Webring">
-                <Link href="/sobre">◄ anterior</Link>
+                <Link href="/sobre">{t("previous")}</Link>
                 <span>
-                  <Gif gif={GIFS.sphere} height={16} /> Webring dos crias{" "}
+                  <Gif gif={GIFS.sphere} height={16} /> {t("webring")}{" "}
                   <Gif gif={GIFS.sphere} height={16} />
                 </span>
-                <Link href="/aleatorio">aleatório</Link>
-                <Link href="/desafios">próximo ►</Link>
+                <Link href="/aleatorio">{t("random")}</Link>
+                <Link href="/desafios">{t("next")}</Link>
               </div>
               <ButtonWall
                 kinds={[
@@ -334,15 +347,16 @@ export default async function RootLayout({
                 ]}
               />
               <p className="best-viewed">
-                Atualizado em {NEWS[0]?.date} // Best viewed in Netscape
+                {t("updatedOn", { date: NEWS[0] ? formatDay(NEWS[0].date, locale) : "" })} // Best viewed in Netscape
                 Navigator 4.0 at 800x600 // © 1998–{new Date().getFullYear()}{" "}
                 The Korin Tower //{" "}
-                <Link href="/sobre#botao">linke para cá</Link> //{" "}
-                <a href="#conteudo">▲ topo</a>
+                <Link href="/sobre#botao">{t("linkHere")}</Link> //{" "}
+                <a href="#conteudo">{t("top")}</a>
               </p>
             </footer>
           </TowerProvider>
         </AccountProvider>
+        </NextIntlClientProvider>
       </body>
     </html>
   );

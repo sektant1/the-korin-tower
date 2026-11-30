@@ -2,6 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { prisma } from "@/lib/db";
 import { siteDay } from "@/lib/dates";
+import { challengeTr, getLocale, localizeChallenge } from "@/i18n/server";
 
 // Desafio do dia (Fase 5). Sorteado na primeira visita de cada dia e gravado, para não mudar
 // se um desafio novo entrar no meio do dia. Resolver no próprio dia vale bônus (src/lib/scoring.ts).
@@ -15,11 +16,14 @@ export interface Daily {
   difficulty: number;
 }
 
-const select = { day: true, challenge: { select: { id: true, slug: true, title: true, difficulty: true } } } as const;
 
 /** Memoizado por requisição (layout, home e página do desafio pedem o mesmo dia). */
 export const getDaily = cache(async (): Promise<Daily | null> => {
   const day = siteDay();
+  const select = {
+    day: true,
+    challenge: { select: { id: true, slug: true, title: true, difficulty: true, translations: challengeTr(await getLocale(), "title") } },
+  } as const;
   let row = await prisma.dailyChallenge.findUnique({ where: { day }, select });
   if (!row) {
     // Só desafios com testes: os de navegador (shader, canvas) não têm "resolvido" automático.
@@ -35,6 +39,6 @@ export const getDaily = cache(async (): Promise<Daily | null> => {
     row = await prisma.dailyChallenge.findUnique({ where: { day }, select });
     if (!row) return null;
   }
-  const { id, ...c } = row.challenge;
+  const { id, ...c } = localizeChallenge(row.challenge);
   return { day: row.day, challengeId: id, ...c };
 });

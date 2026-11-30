@@ -8,13 +8,17 @@ import {
 } from "@/components/Retro";
 import { captionOf, getFanart, listGifArchive } from "@/lib/fanart";
 import { PAGE_SCENES } from "@/lib/scenes";
+import { getTranslations } from "next-intl/server";
 
-export const metadata: Metadata = { title: "Galeria" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getTranslations("gallery"))("metaTitle") };
+}
 
 export default async function GalleryPage() {
-  const [{ gallery, banner, mascot }, archive] = await Promise.all([
+  const [{ gallery, banner, mascot }, archive, t] = await Promise.all([
     getFanart(),
     listGifArchive(),
+    getTranslations("gallery"),
   ]);
   const all = [banner, mascot, ...gallery].filter((x): x is string =>
     Boolean(x),
@@ -23,17 +27,17 @@ export default async function GalleryPage() {
   return (
     <>
       <PageBanner
-        title="GALERIA"
+        title={t("title")}
         image={PAGE_SCENES.galeria}
-        lead="Fanarts, botões 88x31 e os GIFs usados no site."
+        lead={t("lead")}
         stats={[
-          { n: all.length, label: "fanarts" },
-          { n: archive.length, label: "GIFs" },
-          { n: ALL_BUTTONS.length, label: "botões" },
+          { n: all.length, label: t("statFanarts") },
+          { n: archive.length, label: t("statGifs") },
+          { n: ALL_BUTTONS.length, label: t("statButtons") },
         ]}
       />
 
-      <Window title="Art Gallery">
+      <Window title={t("artWindow")}>
         {all.length ? (
           <ul className="gallery">
             {all.map((src) => (
@@ -45,19 +49,18 @@ export default async function GalleryPage() {
             ))}
           </ul>
         ) : (
-          <UnderConstruction what="Nenhuma art ainda" />
+          <UnderConstruction what={t("noArt")} />
         )}
       </Window>
 
-      <Window title={`Botões 88x31 (${ALL_BUTTONS.length})`}>
+      <Window title={t("buttonsWindow", { n: ALL_BUTTONS.length })}>
         <p className="dim small">
-          Todos os botões do site, inclusive os que não aparecem nas laterais. Créditos em{" "}
-          <a href="/buttons/CREDITS.txt">CREDITS.txt</a>.
+          {t.rich("buttonsText", { link: (chunks) => <a href="/buttons/CREDITS.txt">{chunks}</a> })}
         </p>
         <ButtonWall kinds={ALL_BUTTONS} className="buttons-88-all" />
       </Window>
 
-      <Window title={`Arquivo de GIFs (${archive.length})`}>
+      <Window title={t("gifsWindow", { n: archive.length })}>
         <ul className="gallery">
           {archive.map((src) => (
             <li key={src}>

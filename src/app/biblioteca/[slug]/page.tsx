@@ -8,13 +8,15 @@ import { formatDay } from "@/lib/biblioteca/kinds";
 import { renderDoc } from "@/lib/biblioteca/render";
 import { sceneOf } from "@/lib/biblioteca/parse";
 import { siteDay } from "@/lib/dates";
-import { FLOOR_NAMES, floorScene } from "@/lib/tower";
+import { floorScene } from "@/lib/tower";
+import { getLocale, getTranslations } from "next-intl/server";
+import type { FloorKey } from "@/components/Tower";
 
 type Params = { params: Promise<{ slug: string }> };
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const page = await getDocPage((await params).slug).catch(() => null);
-  if (!page) return { title: "Biblioteca" };
+  if (!page) return { title: (await getTranslations("library"))("metaTitle") };
   const { doc } = page;
   return {
     title: doc.title,
@@ -24,10 +26,15 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 }
 
 export default async function DocPage({ params }: Params) {
-  const page = await getDocPage((await params).slug);
+  const [page, t, floorName, locale] = await Promise.all([
+    getDocPage((await params).slug),
+    getTranslations("library"),
+    getTranslations("floorNames"),
+    getLocale(),
+  ]);
   if (!page) notFound();
   const { doc, series, index, prev, next, related } = page;
-  const [{ html, toc }, challenges] = await Promise.all([renderDoc(doc.body), challengeCards(doc.challenges)]);
+  const [{ html, toc }, challenges] = await Promise.all([renderDoc(doc.body, locale), challengeCards(doc.challenges)]);
   const scheduled = !doc.draft && doc.date > siteDay();
   const hasToc = toc.length >= 2;
   const scene = sceneOf(doc, series);
@@ -52,22 +59,22 @@ export default async function DocPage({ params }: Params) {
                 <KindBadge kind={doc.kind} />
                 {series && (
                   <span className="doc-part">
-                    PARTE {index + 1}/{series.docs.length}
+                    {t("partOf", { n: index + 1, total: series.docs.length })}
                   </span>
                 )}
-                {doc.draft && <span className="draft-badge">RASCUNHO</span>}
-                {scheduled && <span className="draft-badge">AGENDADO P/ {formatDay(doc.date)}</span>}
+                {doc.draft && <span className="draft-badge">{t("draft")}</span>}
+                {scheduled && <span className="draft-badge">{t("scheduled", { date: formatDay(doc.date, locale) })}</span>}
               </p>
               <h1 id="doc-title" className="doc-title">
                 {doc.title}
               </h1>
               {doc.description && <p className="doc-desc">{doc.description}</p>}
               <span className="doc-scene-name" aria-hidden="true">
-                {FLOOR_NAMES[scene]}
+                {floorName(String(scene) as FloorKey)}
               </span>
             </header>
-            <nav className="crumbs" aria-label="Você está em">
-              <Link href="/biblioteca">Biblioteca</Link> »{" "}
+            <nav className="crumbs" aria-label={t("breadcrumbs")}>
+              <Link href="/biblioteca">{t("metaTitle")}</Link> »{" "}
               {series ? (
                 <>
                   <Link href={`/biblioteca/serie/${series.id}`}>{series.title}</Link> »{" "}
@@ -86,25 +93,28 @@ export default async function DocPage({ params }: Params) {
             <div className="doc-head">
               <p className="doc-meta">
                 <span>
-                  <time dateTime={doc.date}>{formatDay(doc.date)}</time>
+                  <time dateTime={doc.date}>{formatDay(doc.date, locale)}</time>
                 </span>
                 {doc.updated && doc.updated !== doc.date && (
                   <span>
-                    atualizado em <time dateTime={doc.updated}>{formatDay(doc.updated)}</time>
+                    {t.rich("updatedOn", {
+                      date: formatDay(doc.updated, locale),
+                      time: (chunks) => <time dateTime={doc.updated!}>{chunks}</time>,
+                    })}
                   </span>
                 )}
-                <span title={`${doc.words} palavras`}>{doc.readingMin} min de leitura</span>
+                <span title={t("words", { n: doc.words })}>{t("readingTime", { min: doc.readingMin })}</span>
                 {doc.level && (
                   <span>
-                    nível <Difficulty level={doc.level} />
+                    {t("level")} <Difficulty level={doc.level} />
                   </span>
                 )}
               </p>
               {doc.tags.length > 0 && (
                 <p className="tags">
-                  {doc.tags.map((t) => (
-                    <Link key={t} href={`/biblioteca?tag=${encodeURIComponent(t)}`} className="tag">
-                      #{t}
+                  {doc.tags.map((tag) => (
+                    <Link key={tag} href={`/biblioteca?tag=${encodeURIComponent(tag)}`} className="tag">
+                      #{tag}
                     </Link>
                   ))}
                 </p>
@@ -114,7 +124,7 @@ export default async function DocPage({ params }: Params) {
             {series && (
               <details className="series-box" open={index === 0}>
                 <summary>
-                  Série <b>{series.title}</b>: parte {index + 1} de {series.docs.length}
+                  {t.rich("seriesBox", { title: series.title, n: index + 1, total: series.docs.length, b: (chunks) => <b>{chunks}</b> })}
                 </summary>
                 <SeriesParts docs={series.docs} current={doc.slug} />
               </details>
@@ -122,7 +132,7 @@ export default async function DocPage({ params }: Params) {
 
             {hasToc && (
               <details className="toc-mobile">
-                <summary>Sumário ({toc.length})</summary>
+                <summary>{t("toc", { n: toc.length })}</summary>
                 <DocToc toc={toc} />
               </details>
             )}
@@ -133,7 +143,7 @@ export default async function DocPage({ params }: Params) {
             {challenges.length > 0 && (
               <section className="practice" aria-labelledby="pratique">
                 <h2 id="pratique" className="practice-title">
-                  Pratique na torre
+                  {t("practice")}
                 </h2>
                 <ul className="practice-list">
                   {challenges.map((c) => (
@@ -148,15 +158,15 @@ export default async function DocPage({ params }: Params) {
             <div className="doc-actions">
               <ReadToggle slug={doc.slug} />
               <a href="#doc-title" className="small">
-                ▲ topo
+                {t("top")}
               </a>
             </div>
 
             {(prev || next) && (
-              <nav className="doc-pager" aria-label="Partes da série">
+              <nav className="doc-pager" aria-label={t("seriesParts")}>
                 {prev ? (
                   <Link href={`/biblioteca/${prev.slug}`} className="pager-card prev">
-                    <small>◄ parte {index}</small>
+                    <small>{t("prevPart", { n: index })}</small>
                     <span>{prev.title}</span>
                   </Link>
                 ) : (
@@ -164,13 +174,13 @@ export default async function DocPage({ params }: Params) {
                 )}
                 {next ? (
                   <Link href={`/biblioteca/${next.slug}`} className="pager-card next">
-                    <small>parte {index + 2} ►</small>
+                    <small>{t("nextPart", { n: index + 2 })}</small>
                     <span>{next.title}</span>
                   </Link>
                 ) : (
                   <Link href={`/biblioteca/serie/${series!.id}`} className="pager-card next">
-                    <small>fim da série ►</small>
-                    <span>Voltar para {series!.title}</span>
+                    <small>{t("endOfSeries")}</small>
+                    <span>{t("backTo", { title: series!.title })}</span>
                   </Link>
                 )}
               </nav>
@@ -179,8 +189,8 @@ export default async function DocPage({ params }: Params) {
         </article>
 
         {hasToc && (
-          <aside className="doc-aside" aria-label="Sumário">
-            <Window title="sumario.txt">
+          <aside className="doc-aside" aria-label={t("tocLabel")}>
+            <Window title={t("tocFile")}>
               <DocToc toc={toc} />
             </Window>
           </aside>
@@ -189,7 +199,7 @@ export default async function DocPage({ params }: Params) {
       </div>
 
       {related.length > 0 && (
-        <Window title="leia-tambem.txt">
+        <Window title={t("relatedFile")}>
           <ul className="related-list">
             {related.map((d) => (
               <li key={d.slug}>

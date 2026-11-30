@@ -10,7 +10,7 @@ import type { IoTestCase } from "@/lib/runner/types";
 export async function GET(_req: Request, ctx: { params: Promise<{ slug: string }> }) {
   const { slug } = await ctx.params;
   const c = await getChallenge(slug);
-  if (!c || !c.languages.includes("python")) return NextResponse.json({ error: "desafio não encontrado" }, { status: 404 });
+  if (!c || !c.languages.includes("python")) return NextResponse.json({ error: "challenge not found" }, { status: 404 });
   const tests: IoTestCase[] = c.tests.map((t) => ({ name: t.name, input: t.input, expected: t.expected, hidden: t.hidden }));
   return NextResponse.json(
     { tests, driver: c.drivers.python ?? null },

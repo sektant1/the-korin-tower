@@ -5,16 +5,23 @@
   "type": "module",
   "scripts": {
     "dev": "next dev",
+    "dev:db": "docker compose up -d --wait db && next dev",
     "build": "prisma generate && next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
+    "check": "npm run typecheck && npm test",
     "db:generate": "prisma generate",
     "seed": "tsx scripts/seed.ts",
     "test": "tsx --test \"src/**/*.test.ts\"",
     "verify": "tsx scripts/verify-challenges.ts",
     "invite": "tsx scripts/invite.ts",
     "db:migrate": "prisma migrate deploy",
-    "db:deploy": "prisma migrate deploy && tsx scripts/seed.ts --prune"
+    "db:deploy": "prisma migrate deploy && tsx scripts/seed.ts --prune",
+    "setup": "node -e \"require('fs').existsSync('.env')||require('fs').copyFileSync('.env.example','.env')\" && npm run db:up && prisma migrate deploy && npm run seed",
+    "db:up": "docker compose up -d --wait db",
+    "db:down": "docker compose stop db",
+    "docker:up": "docker compose up -d --build",
+    "docker:down": "docker compose down"
   },
   "dependencies": {
     "@codemirror/commands": "^6.11.1",
@@ -34,6 +41,7 @@
     "gray-matter": "^4.0.3",
     "katex": "^0.16.47",
     "next": "^16.4.6",
+    "next-intl": "4.15.1",
     "pg": "^8.23.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

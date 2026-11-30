@@ -89,7 +89,7 @@ export function SplitColumns({ storageKey, initial, min = 20, max = 80, classNam
         aria-valuemin={min}
         aria-valuemax={max}
         tabIndex={0}
-        title="Arraste para redimensionar. Duplo clique volta ao padrão."
+        title="Drag to resize. Double-click to reset."
         onPointerDown={onPointerDown}
         onDoubleClick={reset}
         onKeyDown={onKey}

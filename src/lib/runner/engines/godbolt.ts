@@ -53,7 +53,7 @@ function toRun(j: CeResponse, limitMs: number): RawRun {
   if (j.truncated) {
     // O CE corta o stdout e mata o programa: exit code e tempo não valem.
     stdout = stdout.replace(/\n?\[Truncated\]\s*$/, "");
-    const note = `[korin] saída cortada em ${CE_OUTPUT_LIMIT} pelo Compiler Explorer; só o começo foi conferido`;
+    const note = `[korin] output cut at ${CE_OUTPUT_LIMIT} by Compiler Explorer; only the beginning was checked`;
     return { stdout, stderr: [text(j.stderr), note].filter(Boolean).join("\n"), exitCode: 0, timeMs, timedOut: false, outputTruncated: false, partial: true };
   }
   return {
@@ -76,7 +76,7 @@ export class GodboltEngine implements Engine {
 
   private async call(req: EngineRequest, stdin: string, source = req.source): Promise<CeResponse> {
     const ce = CE_COMPILERS[req.language as Compiled];
-    if (!ce) throw new Error(`${LANGUAGES[req.language].label} não roda no Compiler Explorer`);
+    if (!ce) throw new Error(`${LANGUAGES[req.language].label} doesn't run on Compiler Explorer`);
     const res = await fetch(`${this.base}/api/compiler/${ce.id}/compile`, {
       method: "POST",
       headers: { "content-type": "application/json", accept: "application/json" },
@@ -91,7 +91,7 @@ export class GodboltEngine implements Engine {
       }),
       signal: req.signal,
     });
-    if (!res.ok) throw new Error(`o Compiler Explorer respondeu HTTP ${res.status}`);
+    if (!res.ok) throw new Error(`Compiler Explorer answered HTTP ${res.status}`);
     return (await res.json()) as CeResponse;
   }
 
@@ -114,10 +114,10 @@ export class GodboltEngine implements Engine {
       j = await this.call(req, encodeBatch(req.stdins, req.timeLimitMs, MAX_OUTPUT_BYTES), wrapped);
     } catch (e) {
       if (req.signal.aborted) throw req.signal.reason ?? e;
-      throw new Error(`não consegui falar com o Compiler Explorer: ${(e as Error).message}`);
+      throw new Error(`couldn't reach Compiler Explorer: ${(e as Error).message}`);
     }
     const output = this.compileOutput(req, j);
-    if (j.didExecute === false || (j.buildResult?.code ?? 0) !== 0) return { compile: { ok: false, output: output || "o compilador falhou sem mensagem" }, runs: [] };
+    if (j.didExecute === false || (j.buildResult?.code ?? 0) !== 0) return { compile: { ok: false, output: output || "the compiler failed without a message" }, runs: [] };
     const runs = parseBatch(text(j.stdout), req.stdins.length, prefixBytes(req.stdins.length));
     return runs ? { compile: { ok: true, output }, runs } : null;
   }
@@ -143,12 +143,12 @@ export class GodboltEngine implements Engine {
       first = await this.call(req, req.stdins[0] ?? "");
     } catch (e) {
       if (req.signal.aborted) throw req.signal.reason ?? e;
-      throw new Error(`não consegui falar com o Compiler Explorer: ${(e as Error).message}`);
+      throw new Error(`couldn't reach Compiler Explorer: ${(e as Error).message}`);
     }
     // "<source>:3:5: error" -> "main.c:3:5: error" (link clicável no painel).
     const compileOutput = this.compileOutput(req, first);
     if (first.didExecute === false || (first.buildResult?.code ?? 0) !== 0) {
-      return { compile: { ok: false, output: compileOutput || "o compilador falhou sem mensagem" }, runs: [] };
+      return { compile: { ok: false, output: compileOutput || "the compiler failed without a message" }, runs: [] };
     }
     runs[0] = toRun(first, req.timeLimitMs);
     req.onPhase?.("running");

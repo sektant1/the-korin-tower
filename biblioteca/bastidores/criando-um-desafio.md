@@ -1,6 +1,6 @@
 ---
-title: Criando um desafio
-description: "Da pasta vazia ao desafio no ar: enunciado, templates, solução, testes, driver oculto e verificação, com um exemplo completo."
+title: Creating a challenge
+description: "From an empty folder to a live challenge: statement, templates, solution, tests, hidden driver, translation and verification, with a complete example."
 kind: guia
 series: bastidores
 part: 4
@@ -10,30 +10,31 @@ draft: true
 challenges: [fizzbuzz, tabela-hash]
 ---
 
-Um desafio da torre é uma pasta em `challenges/`. Não tem painel nem banco para editar: os arquivos são o desafio, e o `npm run seed` copia tudo para o banco no deploy.
+A tower challenge is a folder in `challenges/`. There's no admin panel or database to edit: the files are the challenge, and `npm run seed` copies everything into the database on deploy.
 
-O exemplo deste guia é um desafio novo, "Soma dos pares", feito do zero.
+The example in this guide is a new challenge, "Sum of evens", built from scratch.
 
-## 1. Crie a pasta
+## 1. Create the folder
 
-A pasta fica em `challenges/<categoria>/<slug>/`. A categoria tem que existir em `challenges/categories.yml`, e o slug (nome da pasta) vira a URL: `/desafio/soma-dos-pares`.
+The folder goes in `challenges/<category>/<slug>/`. The category must exist in `challenges/categories.yml`, and the slug (folder name) becomes the URL: `/desafio/soma-dos-pares`.
 
 ```
 challenges/algoritmos/soma-dos-pares/
-  README.md            enunciado + configuração
-  template.c           código inicial, um por linguagem
+  README.md            statement + configuration (Portuguese)
+  README.en.md         English statement (optional, recommended)
+  template.c           starting code, one per language
   template.py
-  solution.c           solução de referência (opcional, mas use)
+  solution.c           reference solution (optional, but do it)
   solution.py
-  tests/public/01-exemplo.in    testes que o jogador vê
+  tests/public/01-exemplo.in    tests the player can see
   tests/public/01-exemplo.out
-  tests/hidden/02-grande.in     testes que só rodam no :submit
+  tests/hidden/02-grande.in     tests that only run on :submit
   tests/hidden/02-grande.out
 ```
 
-## 2. Escreva o README.md
+## 2. Write the README.md
 
-O começo do arquivo é a configuração (frontmatter YAML). O resto é o enunciado em Markdown, com fórmulas em `$...$`.
+The top of the file is the configuration (YAML frontmatter). The rest is the statement in Markdown, with formulas in `$...$`.
 
 ````markdown title="challenges/algoritmos/soma-dos-pares/README.md"
 ---
@@ -71,25 +72,50 @@ Saída:
 ```
 ````
 
-| Campo | O que é |
+| Field | What it is |
 |---|---|
-| `title` | nome do desafio |
-| `difficulty` | 1 a 5. É o andar da torre e vale 100 × dificuldade em pontos |
-| `languages` | `c`, `cpp`, `rust`, `python`. Precisa de um `template.<ext>` para cada |
-| `timeLimitMs` | limite **por teste**, calibrado em C (padrão 2000, máximo 5000). Python ganha 3x |
-| `checker` | `exact` (padrão) ou `{ type: ppm, tolerance: 2, maxBadRatio: 0.01 }` para imagens |
-| `hints` | dicas em Markdown, reveladas uma por vez. Cada uma tira 20% dos pontos |
-| `order` | posição dentro da categoria |
+| `title` | the challenge's name |
+| `difficulty` | 1 to 5. It's the tower floor and is worth 100 × difficulty in points |
+| `languages` | `c`, `cpp`, `rust`, `python`. Each needs a `template.<ext>` |
+| `timeLimitMs` | limit **per test**, calibrated in C (default 2000, maximum 5000). Python gets 3x |
+| `checker` | `exact` (default) or `{ type: ppm, tolerance: 2, maxBadRatio: 0.01 }` for images |
+| `hints` | Markdown hints, revealed one at a time. Each one takes 20% off the points |
+| `order` | position inside the category |
 
-## 3. Templates: só o ponto de partida
+## 3. The English version
 
-O template é o que aparece no editor. Ele não resolve nada: traz os `#include`/`use`/`import` que o desafio precisa e um `main` vazio.
+Readers outside Brazil (or anyone who picks English in the header) see `README.en.md` when it exists. Its frontmatter only has `title` and `hints`; everything else (difficulty, languages, limits, tests) comes from `README.md`. The body is the translated statement.
+
+````markdown title="challenges/algoritmos/soma-dos-pares/README.en.md"
+---
+title: Sum of evens
+hints:
+  - "A number is even when `n % 2 == 0`."
+  - "Careful: the sum goes past 2^31. Use 64 bits."
+---
+
+Add up every even number in a list.
+
+## Input
+...
+````
+
+- The hints must match one to one: same count and same order as in `README.md`. The loader refuses the challenge otherwise.
+- Don't translate what the program prints. If the expected output has words like `sim`/`nao` or `erro`, keep them and say in the English statement that they're part of the output.
+- `NOTES.en.md` translates `NOTES.md`, the same way.
+- A challenge without `README.en.md` shows up in Portuguese for everyone. `npm run verify` lists the ones still missing a translation.
+
+The category (`categories.yml`) and the tracks (`tracks.yml`) get an `en:` block with `name`/`title` and `description`.
+
+## 4. Templates: just the starting point
+
+The template is what shows up in the editor. It doesn't solve anything: it brings the `#include`/`use`/`import` the challenge needs and an empty `main`.
 
 ```c title="template.c"
 #include <stdio.h>
 
 int main(void) {
-    /* seu código aqui */
+    /* your code here */
     return 0;
 }
 ```
@@ -97,14 +123,14 @@ int main(void) {
 ```python title="template.py"
 import sys
 
-# seu código aqui
+# your code here
 ```
 
-Coloque só os imports que a solução de referência usa. Se o desafio é sobre escrever uma heap, não importe `heapq` no template do Python.
+Only include the imports the reference solution uses. If the challenge is about writing a heap, don't import `heapq` in the Python template.
 
-## 4. A solução de referência
+## 5. The reference solution
 
-`solution.<ext>` é a resposta oficial. Ela é a prova de que o desafio tem solução dentro do limite de tempo, e abre para o jogador quando ele resolve ou desiste.
+`solution.<ext>` is the official answer. It's the proof that the challenge can be solved within the time limit, and it unlocks for the player when they solve it or give up.
 
 ```c title="solution.c"
 #include <stdio.h>
@@ -112,49 +138,49 @@ Coloque só os imports que a solução de referência usa. Se o desafio é sobre
 int main(void) {
     int n;
     if (scanf("%d", &n) != 1) return 1;
-    long long soma = 0;
+    long long sum = 0;
     for (int i = 0; i < n; i++) {
         long long x;
         scanf("%lld", &x);
-        if (x % 2 == 0) soma += x;
+        if (x % 2 == 0) sum += x;
     }
-    printf("%lld\n", soma);
+    printf("%lld\n", sum);
     return 0;
 }
 ```
 
-Escreva a solução de Python com leitura rápida (`sys.stdin.buffer.read().split()`) quando a entrada for grande: ela roda no navegador do jogador, e o teste mais pesado precisa caber no limite.
+Write the Python solution with fast input (`sys.stdin.buffer.read().split()`) when the input is large: it runs in the player's browser, and the heaviest test has to fit within the limit.
 
-## 5. Testes
+## 6. Tests
 
-Cada teste é um par `NN-nome.in` / `NN-nome.out` com a entrada e a saída esperada, exatamente o que o programa lê e escreve.
+Each test is a pair `NN-name.in` / `NN-name.out` with the input and the expected output, exactly what the program reads and writes.
 
-- `tests/public/`: aparecem no enunciado e rodam no `:test`. Ponha o exemplo e um ou dois casos simples.
-- `tests/hidden/`: só rodam no `:submit`. É onde ficam os casos de borda (lista vazia, negativos, o maior N) e os testes grandes que derrubam a solução lenta.
+- `tests/public/`: shown in the statement and run on `:test`. Put the example and one or two simple cases there.
+- `tests/hidden/`: only run on `:submit`. That's where the edge cases go (empty list, negatives, the largest N) and the big tests that take down the slow solution.
 
-A comparação ignora espaços no fim das linhas, CRLF e linhas vazias no final. Fora isso, é exata.
+The comparison ignores trailing spaces, CRLF and empty lines at the end. Other than that, it's exact.
 
-Ocultos não são segredo: o painel mostra entrada e saída de todos (cortadas em 8 KB). Eles existem para o jogador não precisar testar a borda sozinho, não para esconder a resposta.
+Hidden tests aren't secret: the panel shows the input and output of all of them (cut at 8 KB). They exist so the player doesn't have to test the edges alone, not to hide the answer.
 
-> Gere os `.out` rodando a solução de referência, nunca à mão: `python3 solution.py < tests/hidden/02-grande.in > tests/hidden/02-grande.out`.
+> Generate the `.out` files by running the reference solution, never by hand: `python3 solution.py < tests/hidden/02-grande.in > tests/hidden/02-grande.out`.
 
-### Quanto cabe
+### How much fits
 
-O lote inteiro (compilar e rodar todos os testes) tem **5 segundos**. Na prática:
+The whole batch (compiling and running every test) gets **5 seconds**. In practice:
 
-- até uns 3 MB de entrada somando todos os testes;
-- o teste mais pesado em C deve rodar em menos da metade do `timeLimitMs` (o `verify` avisa com ⚠ quando passa disso);
-- saída de cada teste até 2 MB.
+- up to about 3 MB of input across all tests;
+- the heaviest test in C should run in under half of `timeLimitMs` (`verify` warns with ⚠ when it goes over);
+- each test's output up to 2 MB.
 
-## 6. Driver oculto (o jogador escreve só a função)
+## 7. Hidden driver (the player only writes the function)
 
-No estilo LeetCode, o jogador implementa uma função ou classe e não escreve `main`. Para isso, crie `driver.<ext>`: ele é anexado **depois** do código do jogador, lê o stdin, chama a função e imprime.
+LeetCode style: the player implements a function or class and doesn't write `main`. For that, create `driver.<ext>`: it's appended **after** the player's code, reads stdin, calls the function and prints.
 
 ```c title="template.c"
 #include <stdint.h>
 
-/* devolve a soma dos pares de v[0..n) */
-int64_t soma_pares(const int64_t *v, int n);
+/* returns the sum of the evens in v[0..n) */
+int64_t sum_evens(const int64_t *v, int n);
 ```
 
 ```c title="driver.c"
@@ -166,35 +192,36 @@ int main(void) {
     if (scanf("%d", &n) != 1) return 1;
     int64_t *v = malloc(sizeof *v * (size_t)n);
     for (int i = 0; i < n; i++) scanf("%lld", (long long *)&v[i]);
-    printf("%lld\n", (long long)soma_pares(v, n));
+    printf("%lld\n", (long long)sum_evens(v, n));
     free(v);
     return 0;
 }
 ```
 
-- O driver vê tudo que o jogador declarou, então use os nomes e tipos do template.
-- Em C/C++, os erros do driver aparecem como `tests.c:linha` (para não confundir com o código do jogador).
-- Em C++ e Rust, ponha os helpers do driver num `namespace`/`mod` próprio para não colidir com nomes do jogador. Veja `challenges/cpp/linked-list-generica/driver.cpp` e `challenges/rust/vec-simplificado/driver.rs`.
-- A solução de referência também não tem `main`: o `verify` anexa o driver a ela.
-- Diga no enunciado que o `main` já existe e é anexado na hora de rodar.
+- The driver sees everything the player declared, so use the template's names and types.
+- In C/C++, driver errors show up as `tests.c:line` (so they aren't confused with the player's code).
+- In C++ and Rust, put the driver's helpers in their own `namespace`/`mod` so they don't collide with the player's names. See `challenges/cpp/linked-list-generica/driver.cpp` and `challenges/rust/vec-simplificado/driver.rs`.
+- The reference solution has no `main` either: `verify` appends the driver to it.
+- Say in the statement that `main` already exists and is appended when it runs.
 
-## 7. Verifique e publique
+## 8. Verify and publish
 
 ```bash
-npm run verify -- soma-dos-pares   # roda cada solução contra todos os testes
-npm run seed                       # copia para o banco local
-npm run dev                        # abra /desafio/soma-dos-pares
+npm run verify -- soma-dos-pares   # runs each solution against every test
+npm run seed                       # copies into the local database
+npm run dev                        # open /desafio/soma-dos-pares
 ```
 
-O `verify` precisa de `gcc`, `g++`, `rustc` e `python3` na máquina. Ele confere a estrutura do README, compila cada solução e roda todos os testes. No CI ele roda antes de todo deploy: desafio quebrado não chega ao site.
+`verify` needs `gcc`, `g++`, `rustc` and `python3` on the machine. It checks the README structure (including `README.en.md`), compiles each solution and runs every test. In CI it runs before every deploy: a broken challenge never reaches the site.
 
-Para entrar numa trilha, acrescente o slug em `steps` de um item de `challenges/tracks.yml`.
+To add it to a track, append the slug to `steps` of an item in `challenges/tracks.yml`.
 
 ## Checklist
 
-- [ ] `README.md` com `title`, `difficulty`, `languages` e o enunciado com um exemplo
-- [ ] um `template.<ext>` mínimo para cada linguagem
-- [ ] `solution.<ext>` em pelo menos uma linguagem (de preferência todas)
-- [ ] testes públicos com o exemplo do enunciado
-- [ ] testes ocultos com as bordas e um caso grande
-- [ ] `npm run verify -- <slug>` passando sem ⚠
+- [ ] `README.md` with `title`, `difficulty`, `languages` and a statement with an example
+- [ ] `README.en.md` with `title`, the same number of `hints` and the translated statement
+- [ ] a minimal `template.<ext>` for each language
+- [ ] `solution.<ext>` in at least one language (ideally all of them)
+- [ ] public tests with the statement's example
+- [ ] hidden tests with the edges and one big case
+- [ ] `npm run verify -- <slug>` passing without ⚠

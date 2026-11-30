@@ -1,5 +1,6 @@
 // Pequenos elementos clássicos (server components, sem estado).
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { Children, type ReactNode } from "react";
 import { Gif } from "./Gif";
 import { GIFS } from "@/lib/gifs";
@@ -40,9 +41,11 @@ export function BallDivider() {
 }
 
 export function Difficulty({ level }: { level: number }) {
+  const t = useTranslations("retro");
+  const label = t("difficulty", { level });
   return (
-    <span className="difficulty" title={`Dificuldade ${level} de 5`}>
-      <span className="sr-only">Dificuldade {level} de 5</span>
+    <span className="difficulty" title={label}>
+      <span className="sr-only">{label}</span>
       <span aria-hidden="true">
         {Array.from({ length: 5 }, (_, i) => (
           <span key={i} className={i < level ? "star on" : "star"}>
@@ -117,8 +120,8 @@ const GIF_BUTTONS = {
 } as const satisfies Record<string, { file: string; alt: string; href?: string }>;
 
 const CSS_BUTTONS = {
-  cli: { top: "korin", bottom: "CLI", href: "/cli", title: "Resolva pelo terminal" },
-  ki: { top: "KI 9000+", bottom: "carregado", href: "/hall-da-fama", title: "Hall of Fame" },
+  cli: { top: "korin", bottom: "CLI", href: "/cli", title: "cliTitle" },
+  ki: { top: "KI 9000+", bottom: "kiCharged", href: "/hall-da-fama", title: "Hall of Fame" },
   senzu: { top: "Senzu", bottom: "inside" },
   gcc: { top: "gcc", bottom: "inside" },
 } as const satisfies Record<string, { top: string; bottom: string; href?: string; title?: string }>;
@@ -133,7 +136,12 @@ export const ALL_BUTTONS: Button88Kind[] = [
   ...(Object.keys(CSS_BUTTONS) as (keyof typeof CSS_BUTTONS)[]),
 ];
 
+/** Textos dos botões em CSS que são chaves de mensagem (o resto é igual em todo idioma). */
+const BUTTON_KEYS = new Set(["cliTitle", "kiCharged"]);
+
 export function Button88({ kind }: { kind: Button88Kind }) {
+  const t = useTranslations("retro");
+  const tx = (s: string | undefined) => (s && BUTTON_KEYS.has(s) ? t(s as "cliTitle" | "kiCharged") : s);
   if (kind === "korin") {
     return (
       <Link href="/" className="b88-img" title="The Korin Tower">
@@ -144,7 +152,7 @@ export function Button88({ kind }: { kind: Button88Kind }) {
   }
   if (kind === "guestbook") {
     return (
-      <Link href="/guestbook" className="b88-img" title="Assine o guestbook">
+      <Link href="/guestbook" className="b88-img" title={t("signGuestbook")}>
         <Gif gif={GIFS.guestbookButton} alt="Guestbook" />
       </Link>
     );
@@ -167,15 +175,15 @@ export function Button88({ kind }: { kind: Button88Kind }) {
   const inner = (
     <>
       <b>{b.top}</b>
-      <small>{b.bottom}</small>
+      <small>{tx(b.bottom)}</small>
     </>
   );
   return b.href ? (
-    <Link href={b.href} className={`b88 b-${kind}`} title={b.title}>
+    <Link href={b.href} className={`b88 b-${kind}`} title={tx(b.title)}>
       {inner}
     </Link>
   ) : (
-    <span className={`b88 b-${kind}`} title={b.title}>
+    <span className={`b88 b-${kind}`} title={tx(b.title)}>
       {inner}
     </span>
   );

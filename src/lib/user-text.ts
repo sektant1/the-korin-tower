@@ -33,11 +33,13 @@ export function parseUserText(raw: string): Block[] {
   return blocks;
 }
 
-/** Normaliza o que chega de um formulário; devolve o erro em português ou o texto pronto para salvar. */
-export function cleanUserText(raw: unknown, max: number): { ok: true; text: string } | { ok: false; error: string } {
-  if (typeof raw !== "string") return { ok: false, error: "texto inválido" };
+export type UserTextError = { code: "invalid" } | { code: "empty" } | { code: "tooLong"; length: number; max: number };
+
+/** Normaliza o que chega de um formulário; devolve o texto pronto para salvar ou o motivo (a action traduz). */
+export function cleanUserText(raw: unknown, max: number): { ok: true; text: string } | { ok: false; error: UserTextError } {
+  if (typeof raw !== "string") return { ok: false, error: { code: "invalid" } };
   const text = raw.replace(/\r\n?/g, "\n").replace(/\n{4,}/g, "\n\n\n").trim();
-  if (!text) return { ok: false, error: "escreva alguma coisa" };
-  if (text.length > max) return { ok: false, error: `texto grande demais (${text.length} de ${max} caracteres)` };
+  if (!text) return { ok: false, error: { code: "empty" } };
+  if (text.length > max) return { ok: false, error: { code: "tooLong", length: text.length, max } };
   return { ok: true, text };
 }

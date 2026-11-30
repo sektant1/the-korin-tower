@@ -92,12 +92,19 @@ export function avatarsUnlockedBy(achievementId: string): Avatar[] {
   return AVATARS.filter((a) => a.unlock.kind === "achievement" && a.unlock.id === achievementId);
 }
 
-/** Como liberar, em uma frase curta (vazio para os livres). Segredo continua segredo. */
-export function unlockHint(avatar: Avatar): string {
+export type UnlockHint =
+  | { kind: "free" }
+  | { kind: "admin" }
+  | { kind: "unavailable" }
+  | { kind: "secret" }
+  | { kind: "achievement"; id: string };
+
+/** Como liberar (a página escreve a frase no idioma). Segredo continua segredo. */
+export function unlockHint(avatar: Avatar): UnlockHint {
   const u = avatar.unlock;
-  if (u.kind === "free") return "";
-  if (u.kind === "admin") return "exclusivo de admin";
+  if (u.kind === "free") return { kind: "free" };
+  if (u.kind === "admin") return { kind: "admin" };
   const a = getAchievement(u.id);
-  if (!a) return "indisponível";
-  return a.secret ? "conquista secreta" : `conquista "${a.name}"`;
+  if (!a) return { kind: "unavailable" };
+  return a.secret ? { kind: "secret" } : { kind: "achievement", id: a.id };
 }

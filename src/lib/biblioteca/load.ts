@@ -2,13 +2,15 @@
 import { existsSync } from "node:fs";
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
-import { checkLibrary, parseDoc, parseSeries, type Doc, type Series } from "./parse";
+import { checkLibrary, DOC_TRANSLATION_RE, DocError, parseDoc, parseDocTranslation, parseSeries, type Doc, type DocText, type Series } from "./parse";
 
 export const LIBRARY_DIR = path.join(process.cwd(), "biblioteca");
 
 export interface Library {
   docs: Doc[];
   series: Series[];
+  /** slug -> idioma -> texto traduzido (de `post.en.md`) */
+  translations: Map<string, Partial<Record<"en", DocText>>>;
 }
 
 async function findMarkdown(dir: string, rel = ""): Promise<string[]> {
@@ -25,12 +27,23 @@ async function findMarkdown(dir: string, rel = ""): Promise<string[]> {
 }
 
 export async function loadLibrary(root = LIBRARY_DIR): Promise<Library> {
-  if (!existsSync(root)) return { docs: [], series: [] };
+  if (!existsSync(root)) return { docs: [], series: [], translations: new Map() };
   const seriesFile = path.join(root, "series.yml");
   const series = existsSync(seriesFile) ? parseSeries(await readFile(seriesFile, "utf8")) : [];
-  const files = await findMarkdown(root);
+  const all = await findMarkdown(root);
+  const files = all.filter((f) => !DOC_TRANSLATION_RE.test(f));
   const docs = await Promise.all(files.map(async (f) => parseDoc(await readFile(path.join(root, f), "utf8"), f)));
   checkLibrary(docs, series);
-  return { docs, series };
+
+  const byFile = new Map(docs.map((d) => [d.file, d]));
+  const translations: Library["translations"] = new Map();
+  for (const f of all.filter((f) => DOC_TRANSLATION_RE.test(f))) {
+    const locale = DOC_TRANSLATION_RE.exec(f)![1] as "en";
+    const original = byFile.get(f.replace(DOC_TRANSLATION_RE, ".md"));
+    if (!original) throw new DocError(`biblioteca/${f}: não existe ${f.replace(DOC_TRANSLATION_RE, ".md")} para traduzir`);
+    const tr = parseDocTranslation(await readFile(path.join(root, f), "utf8"), f);
+    translations.set(original.slug, { ...translations.get(original.slug), [locale]: tr });
+  }
+  return { docs, series, translations };
 }
 

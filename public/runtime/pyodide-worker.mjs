@@ -82,17 +82,17 @@ const stage = (text) => post({ type: "stage", text });
 
 async function boot(indexURL) {
   const t0 = performance.now();
-  stage("baixando o Python");
+  stage("downloading Python");
   const { loadPyodide } = await import(`${indexURL}pyodide.mjs`);
-  stage("iniciando o interpretador");
+  stage("starting the interpreter");
   py = await loadPyodide({ indexURL, stdout: () => {}, stderr: () => {} });
-  stage("preparando o ambiente");
+  stage("preparing the environment");
   py.runPython(PRELUDE);
   post({ type: "booted", ms: Math.round(performance.now() - t0) });
 }
 
 function exec(req) {
-  stage("compilando (checando a sintaxe)");
+  stage("compiling (checking syntax)");
   const compileFn = py.globals.get("_korin_compile");
   const error = compileFn(req.source);
   compileFn.destroy();
@@ -101,8 +101,8 @@ function exec(req) {
   const runFn = py.globals.get("_korin_run");
   try {
     req.stdins.forEach((stdin, index) => {
-      if (req.stdins.length > 1) stage(`rodando o teste ${index + 1} de ${req.stdins.length}`);
-      else stage("executando");
+      if (req.stdins.length > 1) stage(`running test ${index + 1} of ${req.stdins.length}`);
+      else stage("running");
       post({ type: "start", id: req.id, index });
       const res = runFn(stdin, req.maxOutputBytes);
       const [stdout, stderr, exitCode, ms, truncated] = res.toJs();

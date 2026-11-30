@@ -1,30 +1,33 @@
 "use client";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { Gif } from "@/components/Gif";
-import { getAchievement } from "@/lib/achievements";
+import { ACHIEVEMENT_MID_FLOOR, getAchievement, type AchievementKey } from "@/lib/achievements";
 import { avatarsUnlockedBy } from "@/lib/avatars";
 import { dismissToast, MAX_VISIBLE, toast, useToasts, type Toast } from "@/lib/client/toast";
 import { useAccount } from "./Account";
 
 /** Pilha de notificações no canto da tela. Vai uma vez no layout. */
 export function Toaster() {
+  const t = useTranslations("achievements");
   const all = useToasts();
   const visible = all.slice(0, MAX_VISIBLE);
   const waiting = all.length - visible.length;
   return (
-    <section className="toaster" aria-label="Notificações">
+    <section className="toaster" aria-label={t("notifications")}>
       <ol>
-        {visible.map((t) => (
-          <ToastCard key={t.id} toast={t} />
+        {visible.map((x) => (
+          <ToastCard key={x.id} toast={x} />
         ))}
       </ol>
-      {waiting > 0 && <p className="toast-more">+{waiting} na fila</p>}
+      {waiting > 0 && <p className="toast-more">{t("queued", { n: waiting })}</p>}
     </section>
   );
 }
 
 function ToastCard({ toast: t }: { toast: Toast }) {
+  const tr = useTranslations("achievements");
   const [paused, setPaused] = useState(false);
   // Some sozinho, mas espera enquanto o mouse ou o foco do teclado estão nele.
   useEffect(() => {
@@ -66,7 +69,7 @@ function ToastCard({ toast: t }: { toast: Toast }) {
           </p>
         )}
       </div>
-      <button type="button" className="toast-close" aria-label="Fechar notificação" onClick={() => dismissToast(t.id)}>
+      <button type="button" className="toast-close" aria-label={tr("closeNotification")} onClick={() => dismissToast(t.id)}>
         ×
       </button>
       {t.duration > 0 && <span className={`toast-timer ${paused ? "paused" : ""}`} style={{ animationDuration: `${t.duration}ms` }} aria-hidden="true" />}
@@ -81,6 +84,7 @@ function ToastCard({ toast: t }: { toast: Toast }) {
 const shown = new Set<string>();
 
 export function AchievementNotifier() {
+  const t = useTranslations("achievements");
   const account = useAccount();
   const unseen = account?.unseen;
   const pending = useRef<string[]>([]);
@@ -96,12 +100,12 @@ export function AchievementNotifier() {
       const avatars = avatarsUnlockedBy(id);
       toast({
         tone: a.secret ? "secret" : "achievement",
-        kicker: a.secret ? "SEGREDO DESCOBERTO" : "CONQUISTA DESBLOQUEADA",
+        kicker: a.secret ? t("secretFound") : t("unlocked"),
         icon: a.icon,
-        title: a.name,
-        body: a.description,
+        title: t(`items.${a.id as AchievementKey}.name`),
+        body: t(`items.${a.id as AchievementKey}.description`, { floor: ACHIEVEMENT_MID_FLOOR }),
         reward: avatars[0] && {
-          label: `Novo avatar: ${avatars.map((v) => v.name).join(", ")}`,
+          label: t("newAvatar", { names: avatars.map((v) => v.name).join(", ") }),
           gif: avatars[0].gif,
           href: "/conta#avatar",
         },
@@ -119,6 +123,7 @@ export function AchievementNotifier() {
       // Sem rede: tenta de novo no próximo aviso (o toast já apareceu, não repete).
       pending.current.push(...ids);
     });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- t muda junto com o idioma, que recarrega a página
   }, [unseen]);
 
   return null;

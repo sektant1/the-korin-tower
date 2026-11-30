@@ -16,11 +16,11 @@ const DISMISSED = "korin:warmup-dismissed";
 
 /** O que cada arquivo do core é, para a etapa do overlay. */
 const STAGE: Record<string, string> = {
-  "pyodide.mjs": "carregador do Python",
-  "pyodide.asm.mjs": "runtime do Python",
-  "pyodide.asm.wasm": "interpretador Python (WebAssembly)",
-  "python_stdlib.zip": "biblioteca padrão do Python",
-  "pyodide-lock.json": "índice de pacotes",
+  "pyodide.mjs": "Python loader",
+  "pyodide.asm.mjs": "Python runtime",
+  "pyodide.asm.wasm": "Python interpreter (WebAssembly)",
+  "python_stdlib.zip": "Python standard library",
+  "pyodide-lock.json": "package index",
 };
 const mb = (b: number) => (b / 1024 / 1024).toFixed(1);
 const BOT = /bot|crawl|spider|slurp|lighthouse|headless|preview/i;
@@ -75,14 +75,14 @@ export function RuntimeWarmup() {
             <span className="ki-pct">{pct}%</span>
           </div>
           <p className="warmup-stage" aria-live="polite">
-            baixando {STAGE[file] ?? file}
+            downloading {STAGE[file] ?? file}
             <br />
             <span className="out-dim">
-              {mb(loaded)} de {mb(total)} MB · só na primeira visita; depois carrega do disco
+              {mb(loaded)} of {mb(total)} MB · first visit only; after that it loads from disk
             </span>
           </p>
           <button type="button" className="btn98 small warmup-skip" onClick={dismiss}>
-            Continuar em segundo plano ►
+            Continue in the background ►
           </button>
         </div>
       </div>

@@ -4,3 +4,6 @@
 - id: bastidores
   title: Bastidores da Biblioteca
   description: Como escrever e publicar posts na Biblioteca.
+  en:
+    title: "Behind the Library"
+    description: "How to write and publish posts in the Library."

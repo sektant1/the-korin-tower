@@ -17,6 +17,8 @@ async function main() {
     process.exit(1);
   }
   console.log(`✔ estrutura ok (${challenges.length} desafios)`);
+  const untranslated = challenges.filter((c) => !c.translations.en).map((c) => c.slug);
+  if (untranslated.length) console.log(`⚠ sem README.en.md (aparece em português para quem lê em inglês): ${untranslated.join(", ")}`);
 
   const local = new LocalEngine();
   // Compilação local, sem o cache do Compiler Explorer: o prazo de 5 s do site não se aplica aqui.

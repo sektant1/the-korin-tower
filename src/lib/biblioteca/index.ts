@@ -4,8 +4,10 @@ import "server-only";
 import { getCurrentUser } from "@/lib/auth/session";
 import { siteDay } from "@/lib/dates";
 import { prisma } from "@/lib/db";
+import { challengeTr, getLocale, localizeChallenge } from "@/i18n/server";
+import { localize } from "@/i18n/content";
 import { loadLibrary, type Library } from "./load";
-import { groupSeries, isPublished, meta, recentOrder, seriesOrder, type Doc, type DocMeta, type Series, type SeriesWithDocs } from "./parse";
+import { groupSeries, isPublished, meta, recentOrder, seriesOrder, translateDoc, type Doc, type DocMeta, type Series, type SeriesWithDocs } from "./parse";
 
 export { LIBRARY_DIR } from "./load";
 
@@ -25,10 +27,16 @@ export async function canSeeDrafts(): Promise<boolean> {
   return (await getCurrentUser())?.isAdmin ?? false;
 }
 
+/** Posts e séries visíveis, já no idioma da requisição (sem tradução = português). */
 async function visible(drafts?: boolean): Promise<{ docs: Doc[]; series: Series[] }> {
-  const [lib, all] = await Promise.all([library(), drafts ?? canSeeDrafts()]);
+  const [lib, all, locale] = await Promise.all([library(), drafts ?? canSeeDrafts(), getLocale()]);
   const today = siteDay();
-  return { docs: all ? lib.docs : lib.docs.filter((d) => isPublished(d, today)), series: lib.series };
+  const docs = all ? lib.docs : lib.docs.filter((d) => isPublished(d, today));
+  if (locale === "pt") return { docs, series: lib.series };
+  return {
+    docs: docs.map((d) => translateDoc(d, lib.translations.get(d.slug)?.[locale])),
+    series: lib.series.map((s) => localize(s, s.translations, locale, ["title", "description"])),
+  };
 }
 
 export async function listDocs(opts: { drafts?: boolean } = {}): Promise<DocMeta[]> {
@@ -88,7 +96,12 @@ export async function docsForChallenge(slug: string): Promise<DocMeta[]> {
 /** Título/dificuldade dos desafios citados; slugs inexistentes são ignorados. */
 export async function challengeCards(slugs: string[]) {
   if (!slugs.length) return [];
-  const rows = await prisma.challenge.findMany({ where: { slug: { in: slugs } }, select: { slug: true, title: true, difficulty: true } });
+  const rows = (
+    await prisma.challenge.findMany({
+      where: { slug: { in: slugs } },
+      select: { slug: true, title: true, difficulty: true, translations: challengeTr(await getLocale(), "title") },
+    })
+  ).map(localizeChallenge);
   const by = new Map(rows.map((r) => [r.slug, r]));
   return slugs.flatMap((s) => by.get(s) ?? []);
 }

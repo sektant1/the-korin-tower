@@ -76,7 +76,7 @@ function registerVimCommands() {
   // :set theme=ambar  /  :set theme?
   Vim.defineOption("theme", "vim", "string", [], (value?: string) => {
     if (value === undefined) return active?.theme;
-    if (!isEditorTheme(value)) throw new Error(`tema desconhecido: ${value} (vim, noite, fosforo, ambar, turbo, win98)`);
+    if (!isEditorTheme(value)) throw new Error(`unknown theme: ${value} (vim, noite, fosforo, ambar, turbo, win98)`);
     active?.commands.setTheme(value);
   });
 }
@@ -155,7 +155,7 @@ export const CodeEditor = forwardRef<CodeEditorHandle, Props>(function CodeEdito
           c.theme.of(editorTheme(props.theme, props.fontSize)),
           EditorState.tabSize.of(4),
           indentUnit.of("    "),
-          EditorView.contentAttributes.of({ "aria-label": "Editor de código" }),
+          EditorView.contentAttributes.of({ "aria-label": "Code editor" }),
           EditorView.updateListener.of((u) => {
             if (u.docChanged) onChange.current(u.state.doc.toString());
             if (u.selectionSet || u.docChanged) {

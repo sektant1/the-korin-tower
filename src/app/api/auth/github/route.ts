@@ -8,7 +8,7 @@ import { normalizeInvite } from "@/lib/auth/invites";
 // O convite só é usado se essa conta GitHub ainda não estiver cadastrada.
 export async function GET(req: Request) {
   const cfg = githubConfig();
-  if (!cfg) return NextResponse.json({ error: "login com GitHub não configurado" }, { status: 404 });
+  if (!cfg) return NextResponse.json({ error: "GitHub login is not configured" }, { status: 404 });
   const state = randomBytes(16).toString("base64url");
   const invite = normalizeInvite(new URL(req.url).searchParams.get("invite"));
   (await cookies()).set(OAUTH_COOKIE, JSON.stringify({ state, invite }), {

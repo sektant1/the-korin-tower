@@ -37,8 +37,8 @@ test("liberação por conquista, admin e livre", () => {
 
 test("toast e dica de liberação", () => {
   assert.deepEqual(avatarsUnlockedBy("ki-9000").map((a) => a.id), ["vegeta"]);
-  assert.equal(unlockHint(getAvatar("vegeta")), 'conquista "É Mais de 8000!"');
+  assert.deepEqual(unlockHint(getAvatar("vegeta")), { kind: "achievement", id: "ki-9000" });
   // segredo não entrega a regra
-  assert.equal(unlockHint(getAvatar("kamehameha-goku")), "conquista secreta");
-  assert.equal(unlockHint(getAvatar("goku")), "");
+  assert.deepEqual(unlockHint(getAvatar("kamehameha-goku")), { kind: "secret" });
+  assert.deepEqual(unlockHint(getAvatar("goku")), { kind: "free" });
 });

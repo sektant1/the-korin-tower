@@ -42,10 +42,12 @@ export function normalizeUsername(raw: unknown): string {
   return typeof raw === "string" ? raw.trim().toLowerCase() : "";
 }
 
-/** Retorna a mensagem de erro, ou null se estiver ok. */
-export function checkCredentials(username: string, password: unknown): string | null {
-  if (!USERNAME_RE.test(username)) return "nome de usuário: 3 a 20 caracteres, só a-z, 0-9, _ e -";
-  if (typeof password !== "string" || password.length < PASSWORD_MIN) return `senha precisa de pelo menos ${PASSWORD_MIN} caracteres`;
-  if (password.length > PASSWORD_MAX) return "senha longa demais";
+export type CredentialsError = "badUsername" | "passwordShort" | "passwordLong";
+
+/** O problema com usuário/senha (a action traduz), ou null se estiver ok. */
+export function checkCredentials(username: string, password: unknown): CredentialsError | null {
+  if (!USERNAME_RE.test(username)) return "badUsername";
+  if (typeof password !== "string" || password.length < PASSWORD_MIN) return "passwordShort";
+  if (password.length > PASSWORD_MAX) return "passwordLong";
   return null;
 }

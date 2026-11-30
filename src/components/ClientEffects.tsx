@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { updateSettings, useSettings } from "@/lib/client/store";
 import { useProgressMap } from "./Account";
@@ -15,10 +16,11 @@ export function SettingsApplier() {
 
 export function SanityToggle() {
   const [s] = useSettings();
+  const t = useTranslations("effects");
   return (
     <label className="check98 sanity-toggle">
       <input type="checkbox" checked={s.sanity} onChange={(e) => updateSettings({ sanity: e.target.checked })} />
-      Menos animações
+      {t("lessMotion")}
     </label>
   );
 }
@@ -76,11 +78,12 @@ export function VisitCounter() {
       .then((d) => setValue(d.value))
       .catch(() => setValue(0));
   }, []);
+  const t = useTranslations("effects");
   const digits = (value ?? 0).toString().padStart(7, "0").split("");
   return (
     <div className="counter">
-      <span className="counter-label">Você é o visitante nº</span>
-      <span className="odometer" aria-label={value === null ? "carregando" : `${value} visitas`}>
+      <span className="counter-label">{t("visitor")}</span>
+      <span className="odometer" aria-label={value === null ? t("loading") : t("visits", { n: value })}>
         {digits.map((d, i) => (
           <span key={i} className="odo-digit" aria-hidden="true">
             {value === null ? "-" : d}
@@ -93,11 +96,12 @@ export function VisitCounter() {
 
 /** Marca CLEAR! / desistiu nos cards de desafio já feitos (conta ou navegador). */
 export function ProgressBadge({ slug }: { slug: string }) {
+  const t = useTranslations("effects");
   const p = useProgressMap()[slug];
   if (!p) return null;
   return p === "solved" ? (
-    <span className="badge-clear" title="Resolvido">CLEAR</span>
+    <span className="badge-clear" title={t("solved")}>CLEAR</span>
   ) : (
-    <span className="badge-gaveup" title="Desistiu">DESISTIU</span>
+    <span className="badge-gaveup" title={t("gaveUp")}>{t("gaveUpBadge")}</span>
   );
 }

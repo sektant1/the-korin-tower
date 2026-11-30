@@ -17,11 +17,11 @@ export function looksLikeToken(s: string): boolean {
 }
 
 /** Cria um token. Devolve o segredo em claro: é a única vez que ele aparece. */
-export async function createApiToken(userId: string, name: string): Promise<{ token: string } | { error: string }> {
+export async function createApiToken(userId: string, name: string): Promise<{ token: string } | { error: "tokenNeedsName" | "tokenLimit"; max: number }> {
   const clean = name.trim().slice(0, 40);
-  if (!clean) return { error: "dê um nome ao token (ex.: notebook)" };
+  if (!clean) return { error: "tokenNeedsName", max: MAX_TOKENS_PER_USER };
   const count = await prisma.apiToken.count({ where: { userId } });
-  if (count >= MAX_TOKENS_PER_USER) return { error: `limite de ${MAX_TOKENS_PER_USER} tokens; revogue algum` };
+  if (count >= MAX_TOKENS_PER_USER) return { error: "tokenLimit", max: MAX_TOKENS_PER_USER };
   const token = TOKEN_PREFIX + randomBytes(30).toString("base64url");
   await prisma.apiToken.create({ data: { id: sha256(token), userId, name: clean, prefix: token.slice(0, TOKEN_PREFIX.length + 6) } });
   return { token };

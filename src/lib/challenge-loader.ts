@@ -5,6 +5,7 @@ import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import matter from "gray-matter";
 import YAML from "yaml";
+import type { CategoryText, ChallengeText, TrackText, Translations } from "../i18n/content";
 import { CHALLENGE_KINDS, LANGUAGES, isLanguageId, type Checker, type ChallengeKind, type LanguageId } from "./languages";
 
 export interface LoadedCategory {
@@ -13,6 +14,7 @@ export interface LoadedCategory {
   icon: string;
   description: string;
   order: number;
+  translations: Translations<CategoryText>;
 }
 
 export interface LoadedTest {
@@ -44,6 +46,8 @@ export interface LoadedChallenge {
   order: number;
   sourceDir: string; // relativo à raiz do repositório
   tests: LoadedTest[];
+  /** README.en.md / NOTES.en.md, quando existem */
+  translations: Translations<ChallengeText>;
 }
 
 export class ChallengeError extends Error {}
@@ -61,8 +65,36 @@ export async function loadCategories(root: string): Promise<LoadedCategory[]> {
     if (!c?.id || !SLUG_RE.test(c.id) || !c.name) {
       throw new ChallengeError(`categories.yml item ${i}: precisa de 'id' (slug) e 'name'`);
     }
-    return { id: c.id, name: c.name, icon: c.icon ?? "floppy", description: c.description ?? "", order: i };
+    const translations: Translations<CategoryText> = {};
+    if (c.en !== undefined) {
+      if (typeof c.en?.name !== "string" || !c.en.name.trim()) {
+        throw new ChallengeError(`categories.yml item ${i} ('${c.id}'): 'en' precisa de 'name'`);
+      }
+      translations.en = { name: c.en.name.trim(), description: String(c.en.description ?? "").trim() };
+    }
+    return { id: c.id, name: c.name, icon: c.icon ?? "floppy", description: c.description ?? "", order: i, translations };
   });
+}
+
+/**
+ * Tradução em inglês de um desafio: README.en.md (frontmatter só com `title` e `hints`;
+ * o corpo é o enunciado) e NOTES.en.md. As dicas precisam bater uma a uma com as do pt.
+ */
+async function loadChallengeEn(dir: string, where: string, ptHints: string[]): Promise<Translations<ChallengeText>> {
+  const readme = await readOptional(path.join(dir, "README.en.md"));
+  const notes = await readOptional(path.join(dir, "NOTES.en.md"));
+  if (readme === null) {
+    if (notes !== null) throw new ChallengeError(`${where}: NOTES.en.md sem README.en.md`);
+    return {};
+  }
+  const { data: fm, content } = matter(readme);
+  if (typeof fm.title !== "string" || !fm.title.trim()) throw new ChallengeError(`${where}: README.en.md precisa de 'title'`);
+  const hints = Array.isArray(fm.hints) ? fm.hints.map(String) : [];
+  if (hints.length !== ptHints.length) {
+    throw new ChallengeError(`${where}: README.en.md tem ${hints.length} dica(s), README.md tem ${ptHints.length}`);
+  }
+  if (!content.trim()) throw new ChallengeError(`${where}: README.en.md sem enunciado`);
+  return { en: { title: fm.title.trim(), statement: content.trim(), notes: notes?.trim() ?? null, hints } };
 }
 
 function parseChecker(raw: unknown, where: string): Checker {
@@ -99,7 +131,7 @@ async function loadTests(dir: string, hidden: boolean, where: string): Promise<L
   );
 }
 
-export type ChallengeMeta = Omit<LoadedChallenge, "statement" | "notes" | "templates" | "solutions" | "drivers" | "sourceDir" | "tests">;
+export type ChallengeMeta = Omit<LoadedChallenge, "statement" | "notes" | "templates" | "solutions" | "drivers" | "sourceDir" | "tests" | "translations">;
 
 function positiveInt(raw: unknown, fallback: number, max: number, field: string, where: string): number {
   const n = raw === undefined || raw === "" ? fallback : Number(raw);
@@ -186,6 +218,7 @@ export async function loadChallenge(dir: string, repoRoot: string, categories: S
     drivers,
     sourceDir: where,
     tests,
+    translations: await loadChallengeEn(dir, where, meta.hints),
   };
 }
 
@@ -195,6 +228,7 @@ export interface LoadedTrack {
   description: string;
   steps: string[]; // slugs, na ordem
   order: number;
+  translations: Translations<TrackText>;
 }
 
 /**
@@ -221,7 +255,12 @@ export async function loadTracks(root: string, kinds: Map<string, ChallengeKind>
     if (new Set(steps).size !== steps.length) return errors.push(`${where}: desafio repetido em 'steps'`);
     const missing = steps.filter((s) => !kinds.has(s));
     if (missing.length) return errors.push(`${where}: desafio(s) inexistente(s): ${missing.join(", ")}`);
-    tracks.push({ id: t.id, title: t.title.trim(), description: String(t.description ?? "").trim(), steps, order: i });
+    const translations: Translations<TrackText> = {};
+    if (t.en !== undefined) {
+      if (typeof t.en?.title !== "string" || !t.en.title.trim()) return errors.push(`${where}: 'en' precisa de 'title'`);
+      translations.en = { title: t.en.title.trim(), description: String(t.en.description ?? "").trim() };
+    }
+    tracks.push({ id: t.id, title: t.title.trim(), description: String(t.description ?? "").trim(), steps, order: i, translations });
   });
   return { tracks, errors };
 }

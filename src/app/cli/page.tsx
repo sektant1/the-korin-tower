@@ -4,61 +4,63 @@ import { PageBanner, Window } from "@/components/Retro";
 import { getCurrentUser } from "@/lib/auth/session";
 import { siteUrl } from "@/lib/site-url";
 import { PAGE_SCENES } from "@/lib/scenes";
+import { getTranslations } from "next-intl/server";
 
 export const metadata: Metadata = { title: "CLI (korin)" };
 
-const COMMANDS: [string, string][] = [
-  ["korin next [--pick]", "o próximo desafio da torre; --pick já baixa"],
-  ["korin status", "seu andar, pontos, esferas e o que falta para subir"],
-  ["korin list [-a andar] [-c cat] [--todo]", "os desafios, andar por andar"],
-  ["korin tracks", "as trilhas e seu progresso"],
-  ["korin daily [--pick]", "desafio do dia"],
-  ["korin pick slug [-l ling] [-d pasta]", "baixa enunciado, template e testes públicos"],
-  ["korin run [-i entrada]", "executa com a entrada do pipe, de um arquivo ou do 1º teste"],
-  ["korin test [--local]", "testes públicos, no servidor ou com o seu compilador"],
-  ["korin submit", "todos os testes, inclusive os ocultos"],
-  ["korin push", "salva o código como rascunho na conta"],
-  ["korin hint · solution · giveup", "as mesmas regras do site"],
-  ["korin open · show", "abre no navegador · imprime o enunciado"],
-  ["korin doctor", "confere Node, token, servidor e compiladores"],
-  ["korin update", "baixa a versão mais nova"],
+type CmdKey = "next" | "status" | "list" | "tracks" | "daily" | "pick" | "run" | "test" | "submit" | "push" | "hint" | "open" | "doctor" | "update";
+const COMMANDS: [string, CmdKey][] = [
+  ["korin next [--pick]", "next"],
+  ["korin status", "status"],
+  ["korin list [-a andar] [-c cat] [--todo]", "list"],
+  ["korin tracks", "tracks"],
+  ["korin daily [--pick]", "daily"],
+  ["korin pick slug [-l ling] [-d pasta]", "pick"],
+  ["korin run [-i entrada]", "run"],
+  ["korin test [--local]", "test"],
+  ["korin submit", "submit"],
+  ["korin push", "push"],
+  ["korin hint · solution · giveup", "hint"],
+  ["korin open · show", "open"],
+  ["korin doctor", "doctor"],
+  ["korin update", "update"],
 ];
 
 // Fase 6: a CLI é um único arquivo Node servido pelo próprio site em /cli/korin.mjs.
 export default async function CliPage() {
-  const [url, me] = await Promise.all([siteUrl(), getCurrentUser()]);
+  const [url, me, t] = await Promise.all([siteUrl(), getCurrentUser(), getTranslations("cli")]);
+  const code = (chunks: React.ReactNode) => <code>{chunks}</code>;
   const dl = `${url}/cli/korin.mjs`;
   return (
     <>
       <PageBanner
         title="KORIN CLI"
         image={PAGE_SCENES.cli}
-        lead="Resolva no seu editor e envie pelo terminal."
-        sub="Um arquivo, sem dependências, Node 22.7 ou mais novo."
+        lead={t("lead")}
+        sub={t("sub")}
       />
       <div className="two-col">
-        <Window title="instalar.txt">
-          <p className="small">Linux e macOS:</p>
+        <Window title={t("installFile")}>
+          <p className="small">{t("linuxMac")}</p>
           <pre className="code-block">
             <code>{`curl -fsSL ${url}/install.sh | bash`}</code>
           </pre>
-          <p className="small">Windows (PowerShell):</p>
+          <p className="small">{t("windows")}</p>
           <pre className="code-block">
             <code>{`irm ${url}/install.ps1 | iex`}</code>
           </pre>
           <p className="small dim">
-            O instalador baixa <code>korin.mjs</code> para <code>~/.local/bin</code> (ou <code>%LOCALAPPDATA%\korin</code>) e avisa se faltar algo no
-            PATH. Sem instalador: <code>{`curl -fsSL ${dl} -o korin && chmod +x korin`}</code>.
+            {t.rich("installerNote", { code, manual: `curl -fsSL ${dl} -o korin && chmod +x korin` })}
           </p>
           <ol className="cli-steps">
             <li>
-              Gere um token em <Link href={me ? "/conta" : "/entrar?next=/conta"}>Minha conta</Link> e entre:
+              {t.rich("step1", { link: (chunks) => <Link href={me ? "/conta" : "/entrar?next=/conta"}>{chunks}</Link> })}
               <pre className="code-block">
                 <code>{`korin login`}</code>
               </pre>
             </li>
             <li>
-              Deixe a torre escolher e resolva no seu editor:
+              {t("step2")}
               <pre className="code-block">
                 <code>{`korin next --pick
 cd fizzbuzz && vim main.c
@@ -68,11 +70,10 @@ korin submit`}</code>
             </li>
           </ol>
           <p className="small dim">
-            O token fica em <code>~/.config/korin/config.json</code> e pode ser revogado em Minha conta. Em scripts, use{" "}
-            <code>KORIN_TOKEN</code> e <code>KORIN_URL</code>.
+            {t.rich("tokenNote", { code })}
           </p>
         </Window>
-        <Window title="comandos.txt">
+        <Window title={t("commandsFile")}>
           <table className="table98">
             <tbody>
               {COMMANDS.map(([cmd, what]) => (
@@ -80,13 +81,13 @@ korin submit`}</code>
                   <td>
                     <code>{cmd}</code>
                   </td>
-                  <td>{what}</td>
+                  <td>{t(`cmd.${what}`)}</td>
                 </tr>
               ))}
             </tbody>
           </table>
           <p className="small dim">
-            A categoria <Link href="/categoria/leetcode">LeetCode</Link> foi feita para a CLI: os clássicos em stdin/stdout.
+            {t.rich("leetcode", { link: (chunks) => <Link href="/categoria/leetcode">{chunks}</Link> })}
           </p>
         </Window>
       </div>

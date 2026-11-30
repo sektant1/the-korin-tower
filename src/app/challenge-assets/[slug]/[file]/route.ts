@@ -16,10 +16,10 @@ export async function GET(_req: Request, ctx: { params: Promise<{ slug: string; 
   const { slug, file } = await ctx.params;
   const type = TYPES[path.extname(file).toLowerCase()];
   // Nome simples apenas: nada de "..", barras ou caminhos absolutos.
-  if (!type || !/^[\w.-]+$/.test(file) || file.startsWith(".")) return new Response("não encontrado", { status: 404 });
+  if (!type || !/^[\w.-]+$/.test(file) || file.startsWith(".")) return new Response("not found", { status: 404 });
 
   const c = await prisma.challenge.findUnique({ where: { slug }, select: { sourceDir: true } });
-  if (!c?.sourceDir) return new Response("não encontrado", { status: 404 });
+  if (!c?.sourceDir) return new Response("not found", { status: 404 });
   try {
     const data = await readFile(path.join(process.cwd(), c.sourceDir, "assets", file));
     return new Response(data, {
@@ -32,6 +32,6 @@ export async function GET(_req: Request, ctx: { params: Promise<{ slug: string; 
       },
     });
   } catch {
-    return new Response("não encontrado", { status: 404 });
+    return new Response("not found", { status: 404 });
   }
 }

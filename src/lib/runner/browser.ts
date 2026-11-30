@@ -76,7 +76,7 @@ export function useEngineStage(language: Language): string {
 
 /** Como o painel descreve o motor de cada linguagem enquanto trabalha. */
 export function engineLabel(language: Language): string {
-  if (language === "python") return "Python (Pyodide, no seu navegador)";
+  if (language === "python") return "Python (Pyodide, in your browser)";
   return `${CE_COMPILERS[language].label} no Compiler Explorer`;
 }
 

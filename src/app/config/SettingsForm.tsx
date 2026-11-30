@@ -1,30 +1,33 @@
 "use client";
 import { EDITOR_THEMES, DEFAULT_SETTINGS, updateSettings, useSettings, type EditorTheme } from "@/lib/client/store";
 import { parseVimrc } from "@/lib/client/vimrc";
+import { useTranslations } from "next-intl";
 
 export function SettingsForm() {
+  const t = useTranslations("settings");
+  const code = (chunks: React.ReactNode) => <code>{chunks}</code>;
   const [s] = useSettings();
   const vimrcErrors = parseVimrc(s.vimrc).errors;
 
   return (
     <form className="settings" onSubmit={(e) => e.preventDefault()}>
       <fieldset className="fieldset98">
-        <legend>Editor</legend>
+        <legend>{t("editor")}</legend>
         <label className="check98">
-          <input type="checkbox" checked={s.vim} onChange={(e) => updateSettings({ vim: e.target.checked })} /> Modo Vim
+          <input type="checkbox" checked={s.vim} onChange={(e) => updateSettings({ vim: e.target.checked })} /> {t("vimMode")}
         </label>
         <label className="field-row">
-          <span>Tema do editor</span>
+          <span>{t("editorTheme")}</span>
           <select className="select98" value={s.editorTheme} onChange={(e) => updateSettings({ editorTheme: e.target.value as EditorTheme })}>
-            {EDITOR_THEMES.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.label}
+            {EDITOR_THEMES.map((th) => (
+              <option key={th.id} value={th.id}>
+                {t(`themes.${th.id}`)}
               </option>
             ))}
           </select>
         </label>
         <label className="field-row">
-          <span>Tamanho da fonte</span>
+          <span>{t("fontSize")}</span>
           <select className="select98" value={s.fontSize} onChange={(e) => updateSettings({ fontSize: Number(e.target.value) })}>
             {[12, 13, 14, 15, 16, 18, 20, 22].map((n) => (
               <option key={n} value={n}>
@@ -34,7 +37,7 @@ export function SettingsForm() {
           </select>
         </label>
         <label className="block" htmlFor="vimrc">
-          .vimrc simplificado
+          {t("vimrc")}
         </label>
         <textarea
           id="vimrc"
@@ -46,7 +49,7 @@ export function SettingsForm() {
           aria-describedby="vimrc-help"
         />
         <p id="vimrc-help" className="dim small">
-          Aceita <code>map</code>, <code>nmap</code>, <code>imap</code>, <code>vmap</code>, <code>noremap</code> e <code>set theme=ambar</code>.
+          {t.rich("vimrcHelp", { code })}
         </p>
         {vimrcErrors.map((e) => (
           <p key={e} className="out-warn">
@@ -56,9 +59,9 @@ export function SettingsForm() {
       </fieldset>
 
       <fieldset className="fieldset98">
-        <legend>Compilador (C / C++)</legend>
+        <legend>{t("compiler")}</legend>
         <p className="dim small">
-          Flags extras, ex.: <code>-O0 -g -fsanitize=address</code>. Só uma lista segura é aceita.
+          {t.rich("flagsHelp", { code })}
         </p>
         <label className="field-row">
           <span>gcc</span>
@@ -71,17 +74,17 @@ export function SettingsForm() {
       </fieldset>
 
       <fieldset className="fieldset98">
-        <legend>Visual</legend>
+        <legend>{t("visual")}</legend>
         <label className="check98">
-          <input type="checkbox" checked={s.sanity} onChange={(e) => updateSettings({ sanity: e.target.checked })} /> Menos animações
+          <input type="checkbox" checked={s.sanity} onChange={(e) => updateSettings({ sanity: e.target.checked })} /> {t("lessMotion")}
         </label>
         <label className="check98">
-          <input type="checkbox" checked={s.starTrail} onChange={(e) => updateSettings({ starTrail: e.target.checked })} /> Estrelinhas atrás do mouse
+          <input type="checkbox" checked={s.starTrail} onChange={(e) => updateSettings({ starTrail: e.target.checked })} /> {t("starTrail")}
         </label>
       </fieldset>
 
       <button type="button" className="btn98" onClick={() => updateSettings(DEFAULT_SETTINGS)}>
-        Restaurar padrões
+        {t("restore")}
       </button>
     </form>
   );

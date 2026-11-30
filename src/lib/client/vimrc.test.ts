@@ -11,5 +11,5 @@ test("parseVimrc entende map/noremap por modo, set e comentários", () => {
   ]);
   assert.deepEqual(r.options, { theme: "ambar" });
   assert.equal(r.errors.length, 1);
-  assert.match(r.errors[0], /linha 6/);
+  assert.match(r.errors[0], /line 6/);
 });

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { loadLibrary } from "./load";
-import { checkLibrary, countWords, DocError, groupSeries, headingsOf, isPublished, parseDoc, parseSeries, recentOrder, sceneOf, seriesScene } from "./parse";
+import { checkLibrary, countWords, DOC_TRANSLATION_RE, formatDay, DocError, groupSeries, headingsOf, isPublished, meta, parseDoc, parseDocTranslation, parseSeries, recentOrder, sceneOf, seriesScene, translateDoc } from "./parse";
 import { renderDoc, slugify } from "./render";
 
 const doc = (front: string, body = "Texto.") => `---\n${front}\n---\n${body}\n`;
@@ -141,4 +141,29 @@ test("a pasta biblioteca/ do repositório é válida", async () => {
   for (const d of lib.docs) {
     for (const m of d.body.matchAll(/\]\(doc:([a-z0-9-]+)/g)) assert.ok(slugs.has(m[1]), `${d.file}: link para doc:${m[1]} inexistente`);
   }
+});
+
+test("tradução de post: título obrigatório, corpo e descrição substituem o pt", () => {
+  const doc = meta(parseDoc("---\ntitle: Olá\ndescription: Desc\ndate: 2026-01-01\n---\n## Seção\ntexto", "a/ola.md"));
+  const tr = parseDocTranslation("---\ntitle: Hello\n---\n## Section\ntext here", "a/ola.en.md");
+  const out = translateDoc(doc, tr);
+  assert.equal(out.title, "Hello");
+  assert.equal(out.description, "Desc"); // sem descrição traduzida, fica a original
+  assert.deepEqual(out.headings, ["Section"]);
+  assert.equal("body" in out, false); // DocMeta continua sem corpo
+  assert.throws(() => parseDocTranslation("---\n---\ntexto", "x.en.md"), /'title'/);
+  assert.throws(() => parseDocTranslation("---\ntitle: X\n---\n", "x.en.md"), /sem texto/);
+  assert.ok(DOC_TRANSLATION_RE.test("bastidores/x.en.md"));
+  assert.ok(!DOC_TRANSLATION_RE.test("bastidores/x.md"));
+});
+
+test("series.yml: bloco en opcional", () => {
+  const [s] = parseSeries("- id: s\n  title: Série\n  en:\n    title: Series\n    description: About\n");
+  assert.deepEqual(s.translations, { en: { title: "Series", description: "About" } });
+  assert.throws(() => parseSeries("- id: s\n  title: S\n  en:\n    description: x\n"), /'en'/);
+});
+
+test("formatDay por idioma", () => {
+  assert.equal(formatDay("2026-11-02"), "02/11/2026");
+  assert.equal(formatDay("2026-11-02", "en"), "Nov 2, 2026");
 });

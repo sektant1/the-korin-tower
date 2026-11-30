@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { useEffect, useRef } from "react";
 
 /**
@@ -10,6 +11,7 @@ import { useEffect, useRef } from "react";
 export function MobileMenu({ items }: { items: { href: string; label: string }[] }) {
   const ref = useRef<HTMLDetailsElement>(null);
   const pathname = usePathname();
+  const t = useTranslations("nav");
   // Navegação do lado do cliente não recarrega a página: fecha o menu na troca de rota.
   useEffect(() => {
     if (ref.current) ref.current.open = false;
@@ -18,7 +20,7 @@ export function MobileMenu({ items }: { items: { href: string; label: string }[]
   return (
     <details ref={ref} className="mobile-menu">
       <summary>☰ MENU</summary>
-      <nav aria-label="Menu principal (celular)">
+      <nav aria-label={t("mobileMenu")}>
         <ul>
           {items.map((item) => (
             <li key={item.href}>

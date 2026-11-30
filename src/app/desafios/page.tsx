@@ -6,17 +6,21 @@ import { FloorHeading } from "@/components/Tower";
 import { listCategories, listChallenges } from "@/lib/challenges";
 import { FLOORS, floorOf } from "@/lib/tower";
 import { PAGE_SCENES } from "@/lib/scenes";
+import { getTranslations } from "next-intl/server";
 
-export const metadata: Metadata = { title: "A Torre" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getTranslations("nav"))("tower") };
+}
 
 type Props = { searchParams: Promise<{ sala?: string }> };
 
 // A torre inteira, andar por andar. `?sala=<categoria>` filtra por tema.
 export default async function ChallengesPage({ searchParams }: Props) {
   const { sala } = await searchParams;
-  const [categories, all] = await Promise.all([
+  const [categories, all, t] = await Promise.all([
     listCategories(),
     listChallenges(),
+    getTranslations("challenges"),
   ]);
   const names = Object.fromEntries(categories.map((c) => [c.id, c.name]));
   const active = categories.find((c) => c.id === sala) ?? null;
@@ -27,23 +31,23 @@ export default async function ChallengesPage({ searchParams }: Props) {
   return (
     <>
       <PageBanner
-        title="A TORRE"
+        title={t("bannerTitle")}
         image={PAGE_SCENES.torre}
         focus="center 30%"
-        lead="Resolva os desafios de um andar para liberar o próximo."
+        lead={t("lead")}
         stats={[
-          { n: all.length, label: "desafios" },
-          { n: FLOORS, label: "andares" },
-          { n: categories.length, label: "temas" },
+          { n: all.length, label: t("statChallenges") },
+          { n: FLOORS, label: t("statFloors") },
+          { n: categories.length, label: t("statThemes") },
         ]}
       >
         <p className="page-banner-extra">
-          <Link href="/aleatorio">Desafio aleatório ►</Link>
+          <Link href="/aleatorio">{t("random")}</Link>
         </p>
       </PageBanner>
-      <nav className="chips" aria-label="Filtrar por tema">
+      <nav className="chips" aria-label={t("filterLabel")}>
         <Link href="/desafios" className={active ? "chip" : "chip on"}>
-          todos
+          {t("all")}
         </Link>
         {categories
           .filter((c) => c.count > 0)

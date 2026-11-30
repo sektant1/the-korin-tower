@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useState, type ReactNode } from "react";
 import { parseUserText, type Inline } from "@/lib/user-text";
 
@@ -7,10 +8,11 @@ function inline(parts: Inline[]): ReactNode[] {
 }
 
 function Spoiler({ children }: { children: ReactNode }) {
+  const t = useTranslations("posts");
   const [open, setOpen] = useState(false);
   if (open) return <span className="spoiler open">{children}</span>;
   return (
-    <button type="button" className="spoiler" onClick={() => setOpen(true)} aria-label="Spoiler escondido. Ative para revelar.">
+    <button type="button" className="spoiler" onClick={() => setOpen(true)} aria-label={t("spoiler")}>
       <span aria-hidden="true">{children}</span>
     </button>
   );

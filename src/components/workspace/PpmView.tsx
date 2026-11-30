@@ -26,7 +26,7 @@ export function PpmView({ text, label }: { text: string; label: string }) {
     ctx.putImageData(rgba, 0, 0);
   }, [parsed]);
 
-  if (!parsed.img) return <p className="out-err">PPM inválido: {parsed.error}</p>;
+  if (!parsed.img) return <p className="out-err">invalid PPM: {parsed.error}</p>;
   // Escala inteira para imagens pequenas não virarem um borrão.
   const scale = Math.max(1, Math.min(8, Math.floor(320 / Math.max(parsed.img.width, parsed.img.height))));
   return (
@@ -37,7 +37,7 @@ export function PpmView({ text, label }: { text: string; label: string }) {
         height={parsed.img.height}
         style={{ width: parsed.img.width * scale, maxWidth: "100%" }}
         role="img"
-        aria-label={`${label}: imagem ${parsed.img.width}x${parsed.img.height}`}
+        aria-label={`${label}: image ${parsed.img.width}x${parsed.img.height}`}
       />
       <figcaption>
         {label} · {parsed.img.width}×{parsed.img.height}

@@ -11,7 +11,7 @@ import { ChallengeWorkspace } from "@/components/workspace/ChallengeWorkspace";
 import { SplitColumns } from "@/components/workspace/SplitColumns";
 import { getCurrentUser } from "@/lib/auth/session";
 import { docsForChallenge } from "@/lib/biblioteca";
-import { DOC_KINDS } from "@/lib/biblioteca/kinds";
+import { getTranslations } from "next-intl/server";
 import { getChallenge } from "@/lib/challenges";
 import { getDaily } from "@/lib/daily";
 import { LANGUAGES, languageList } from "@/lib/languages";
@@ -29,15 +29,13 @@ type Params = {
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const c = await getChallenge((await params).slug);
-  return { title: c?.title ?? "Desafio" };
+  return { title: c?.title ?? (await getTranslations("challenge"))("fallbackTitle") };
 }
 
-const plural = (n: number, one: string, many: string) =>
-  `${n} ${n === 1 ? one : many}`;
-const clip = (s: string) =>
-  s.length > 1500 ? s.slice(0, 1500) + "\n…" : s || "(vazia)";
+const clip = (s: string, empty: string) =>
+  s.length > 1500 ? s.slice(0, 1500) + "\n…" : s || empty;
 
-function RecordTable({
+async function RecordTable({
   title,
   unit,
   rows,
@@ -46,13 +44,14 @@ function RecordTable({
   unit: string;
   rows: RecordRow[];
 }) {
+  const t = await getTranslations("challenge");
   return (
     <table className="table98 records">
       <caption>{title}</caption>
       <tbody>
         {rows.map((r, i) => (
           <tr key={r.username}>
-            <td className="num">{i + 1}º</td>
+            <td className="num">{t("rank", { n: i + 1 })}</td>
             <td>
               <Link href={`/jogador/${r.username}`}>{r.username}</Link>
             </td>
@@ -72,7 +71,7 @@ export default async function ChallengePage({ params, searchParams }: Params) {
   const c = await getChallenge(slug);
   if (!c) notFound();
 
-  const user = await getCurrentUser();
+  const [user, t, tk] = await Promise.all([getCurrentUser(), getTranslations("challenge"), getTranslations("docKinds")]);
   const [statement, notes, saved, comments, records, daily, track, reading] =
     await Promise.all([
       renderMarkdown(c.statement, c.slug),
@@ -92,13 +91,13 @@ export default async function ChallengePage({ params, searchParams }: Params) {
   const statementPane = (
     <article className="statement window98" aria-labelledby="ch-title">
       <div className="title-bar">
-        <span>enunciado.txt</span>
+        <span>{t("statementWindow")}</span>
       </div>
       <div className="window-body">
         <FloorStrip n={floorOf(c)} className="statement-scene" />
-        <nav className="crumbs" aria-label="Você está em">
-          <Link href="/desafios">A Torre</Link> »{" "}
-          <Link href={`/desafios#andar-${floorOf(c)}`}>Andar {floorOf(c)}</Link>{" "}
+        <nav className="crumbs" aria-label={t("breadcrumbs")}>
+          <Link href="/desafios">{t("tower")}</Link> »{" "}
+          <Link href={`/desafios#andar-${floorOf(c)}`}>{t("floorN", { n: floorOf(c) })}</Link>{" "}
           »{" "}
           <Link href={`/desafios?sala=${c.category.id}`}>
             {c.category.name}
@@ -107,7 +106,7 @@ export default async function ChallengePage({ params, searchParams }: Params) {
         {inTrack && <TrackBar trackId={inTrack.id} current={c.slug} />}
         {/* Só no celular: o enunciado fica empilhado acima do editor. */}
         <a href="#editor" className="btn98 small mobile-only">
-          ↓ Ir para o editor
+          {t("goToEditor")}
         </a>
         <h1 id="ch-title" className="ch-title">
           {c.title}
@@ -119,22 +118,21 @@ export default async function ChallengePage({ params, searchParams }: Params) {
             <>
               {" "}
               · {c.timeLimitMs} ms · {c.memoryLimitMb} MB ·{" "}
-              {plural(publicTests.length, "teste público", "testes públicos")},{" "}
-              {plural(hiddenCount, "oculto", "ocultos")}
+              {t("publicTests", { n: publicTests.length })},{" "}
+              {t("hiddenTests", { n: hiddenCount })}
             </>
           )}
         </p>
         <p className="tags">
-          {c.tags.map((t) => (
-            <span key={t} className="tag">
-              #{t}
+          {c.tags.map((tag) => (
+            <span key={tag} className="tag">
+              #{tag}
             </span>
           ))}
         </p>
         {isDaily && (
           <p className="daily-flag">
-            Desafio do dia: concede +{DAILY_BONUS * 100}%
-            {user ? "" : " para quem tem conta"}.
+            {t(user ? "dailyFlag" : "dailyFlagGuest", { percent: DAILY_BONUS * 100 })}
           </p>
         )}
         <div
@@ -144,17 +142,17 @@ export default async function ChallengePage({ params, searchParams }: Params) {
 
         {publicTests.length > 0 && (
           <details className="samples" open>
-            <summary>Exemplos ({publicTests.length})</summary>
-            {publicTests.map((t, i) => (
-              <div key={t.id} className="sample">
+            <summary>{t("examples", { n: publicTests.length })}</summary>
+            {publicTests.map((test, i) => (
+              <div key={test.id} className="sample">
                 <div className="sample-head">
-                  <b>Exemplo {i + 1}</b>
-                  <span className="dim">{t.name}</span>
+                  <b>{t("exampleN", { n: i + 1 })}</b>
+                  <span className="dim">{test.name}</span>
                 </div>
-                <div className="io-label">input</div>
-                <pre className="sample-pre">{clip(t.input)}</pre>
-                <div className="io-label">output esperado</div>
-                <pre className="sample-pre">{clip(t.expected)}</pre>
+                <div className="io-label">{t("input")}</div>
+                <pre className="sample-pre">{clip(test.input, t("empty"))}</pre>
+                <div className="io-label">{t("expectedOutput")}</div>
+                <pre className="sample-pre">{clip(test.expected, t("empty"))}</pre>
               </div>
             ))}
           </details>
@@ -162,13 +160,13 @@ export default async function ChallengePage({ params, searchParams }: Params) {
 
         {reading.length > 0 && (
           <details className="teacher-notes">
-            <summary>Leitura recomendada ({reading.length})</summary>
+            <summary>{t("reading", { n: reading.length })}</summary>
             <ul className="star-list">
               {reading.map((d) => (
                 <li key={d.slug}>
                   <Link href={`/biblioteca/${d.slug}`}>{d.title}</Link>{" "}
                   <span className="dim small">
-                    ({DOC_KINDS[d.kind].label}, {d.readingMin} min)
+                    {t("readingMeta", { kind: tk(`${d.kind}.label`), min: d.readingMin })}
                   </span>
                 </li>
               ))}
@@ -189,57 +187,55 @@ export default async function ChallengePage({ params, searchParams }: Params) {
         {records && (
           <details className="teacher-notes">
             <summary>
-              Recordes (
-              {records.shortest.length
-                ? `menor código: ${records.shortest[0].value} bytes`
-                : "ninguém ainda"}
-              )
+              {t("records", {
+                summary: records.shortest.length
+                  ? t("shortestSummary", { bytes: records.shortest[0].value })
+                  : t("nobodyYet"),
+              })}
             </summary>
             {records.shortest.length === 0 ? (
-              <p className="dim">Nenhum usuario concluiu ainda.</p>
+              <p className="dim">{t("noRecords")}</p>
             ) : (
               <div className="sample-io">
                 <RecordTable
-                  title="Menos linhas"
+                  title={t("shortest")}
                   unit="bytes"
                   rows={records.shortest}
                 />
                 {records.fastest.length > 0 && (
                   <RecordTable
-                    title="Mais rápido"
+                    title={t("fastest")}
                     unit="ms"
                     rows={records.fastest}
                   />
                 )}
               </div>
             )}
-            <p className="dim small">
-              é considerado o ultimo código aprovado de cada jogador em cada
-              linguagem.
-            </p>
+            <p className="dim small">{t("recordsNote")}</p>
           </details>
         )}
 
         <details className="teacher-notes" id="comentarios">
-          <summary>Comentários ({comments.length})</summary>
+          <summary>{t("comments", { n: comments.length })}</summary>
           <PostList
             posts={comments}
             onDelete={deleteComment}
-            empty="Sem comentários ainda."
+            empty={t("noComments")}
           />
           {user ? (
             <PostForm
               action={addComment}
               hidden={{ slug: c.slug }}
-              label="Seu comentário:"
-              placeholder="Dúvida, dica ou comentário. Spoiler entre ||barras||."
+              label={t("yourComment")}
+              placeholder={t("commentPlaceholder")}
               max={COMMENT_MAX}
-              submit="Comentar"
+              submit={t("commentSubmit")}
             />
           ) : (
             <p>
-              <Link href={`/entrar?next=/desafio/${c.slug}`}>Entre</Link> para
-              comentar.
+              {t.rich("signInToComment", {
+                link: (chunks) => <Link href={`/entrar?next=/desafio/${c.slug}`}>{chunks}</Link>,
+              })}
             </p>
           )}
         </details>

@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import { getAvatar } from "@/lib/avatars";
 
 export type AvatarSize = "xs" | "sm" | "md" | "lg";
@@ -49,9 +50,10 @@ const GUEST_STARS: [number, number, string][] = [
 
 /** Avatar de quem não entrou: genérico, sem ser nenhum personagem. */
 export function GuestAvatar({ size = "md", className }: { size?: AvatarSize; className?: string }) {
+  const t = useTranslations("posts");
   const px = PX[size];
   return (
-    <span className={`avatar avatar-${size} ${className ?? ""}`} title="Convidado">
+    <span className={`avatar avatar-${size} ${className ?? ""}`} title={t("guest")}>
       <svg viewBox="0 0 20 20" width={px} height={px} shapeRendering="crispEdges" aria-hidden="true">
         <rect width="20" height="20" fill="#171028" />
         {GUEST_STARS.map(([x, y, c]) => (

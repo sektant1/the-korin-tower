@@ -43,12 +43,12 @@ interface VFileLike {
 }
 
 export const CALLOUTS = {
-  note: { label: "Nota", aliases: ["NOTE", "NOTA", "INFO"] },
-  tip: { label: "Dica", aliases: ["TIP", "DICA"] },
-  important: { label: "Importante", aliases: ["IMPORTANT", "IMPORTANTE"] },
-  warning: { label: "Cuidado", aliases: ["WARNING", "CUIDADO", "ATENCAO", "ATENÇÃO"] },
-  caution: { label: "Perigo", aliases: ["CAUTION", "PERIGO", "DANGER"] },
-  spoiler: { label: "Spoiler", aliases: ["SPOILER"] },
+  note: { label: "Nota", en: "Note", aliases: ["NOTE", "NOTA", "INFO"] },
+  tip: { label: "Dica", en: "Tip", aliases: ["TIP", "DICA"] },
+  important: { label: "Importante", en: "Important", aliases: ["IMPORTANT", "IMPORTANTE"] },
+  warning: { label: "Cuidado", en: "Warning", aliases: ["WARNING", "CUIDADO", "ATENCAO", "ATENÇÃO"] },
+  caution: { label: "Perigo", en: "Caution", aliases: ["CAUTION", "PERIGO", "DANGER"] },
+  spoiler: { label: "Spoiler", en: "Spoiler", aliases: ["SPOILER"] },
 } as const;
 type CalloutKind = keyof typeof CALLOUTS;
 const CALLOUT_BY_ALIAS = new Map<string, CalloutKind>(
@@ -82,7 +82,8 @@ export function slugify(s: string): string {
  * vira <aside class="callout callout-tip">. `[!SPOILER]` vira um <details> fechado.
  */
 function remarkCallouts() {
-  return (tree: MdNode) => {
+  return (tree: MdNode, file: VFileLike) => {
+    const en = file.data.locale === "en";
     walk(tree, (node) => {
       if (node.type !== "blockquote") return;
       const first = node.children?.[0];
@@ -95,7 +96,7 @@ function remarkCallouts() {
       if (!text.value) first!.children!.shift();
       if (!first!.children!.length) node.children!.shift();
 
-      const title = m[2].trim() || CALLOUTS[kind].label;
+      const title = m[2].trim() || (en ? CALLOUTS[kind].en : CALLOUTS[kind].label);
       const spoiler = kind === "spoiler";
       node.data = { hName: spoiler ? "details" : "aside", hProperties: { className: ["callout", `callout-${kind}`] } };
       node.children!.unshift({
@@ -142,7 +143,7 @@ function rehypeDoc() {
           {
             type: "element",
             tagName: "a",
-            properties: { href: `#${id}`, className: ["h-anchor"], ariaLabel: `Link para a seção ${text}` },
+            properties: { href: `#${id}`, className: ["h-anchor"], ariaLabel: file.data.locale === "en" ? `Link to section ${text}` : `Link para a seção ${text}` },
             children: [{ type: "text", value: "#" }],
           },
         ];
@@ -200,7 +201,8 @@ const processor = unified()
   .use(rehypeDoc)
   .use(rehypeStringify);
 
-export async function renderDoc(md: string): Promise<RenderedDoc> {
-  const file = await processor.process(md);
+/** `locale` muda só os textos que o próprio renderizador escreve (títulos padrão dos alertas, rótulos). */
+export async function renderDoc(md: string, locale: "pt" | "en" = "pt"): Promise<RenderedDoc> {
+  const file = await processor.process({ value: md, data: { locale } });
   return { html: String(file), toc: (file.data.toc as TocEntry[] | undefined) ?? [] };
 }

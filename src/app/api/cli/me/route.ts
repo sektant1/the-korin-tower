@@ -7,7 +7,7 @@ import { getTowerData } from "@/lib/tower-server";
 // `korin whoami` / `korin status`: confere o token e devolve o resumo do jogador na torre.
 export async function GET() {
   const user = await getCurrentUser();
-  if (!user) return NextResponse.json({ error: "token inválido ou ausente (korin login)" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "missing or invalid token (korin login)" }, { status: 401 });
   const [summary, tower] = await Promise.all([getProgressSummary(user.id), getTowerData()]);
   const states = Object.values(summary.map);
   return NextResponse.json({

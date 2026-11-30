@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useActionState } from "react";
 import { Avatar } from "@/components/Avatar";
 import { chooseAvatar } from "./actions";
@@ -13,13 +14,14 @@ export interface AvatarOption {
 
 /** Grade de avatares: os liberados equipam com um clique; os trancados dizem como liberar. */
 export function AvatarPicker({ options, current }: { options: AvatarOption[]; current: string }) {
+  const t = useTranslations("account");
   const [state, dispatch, pending] = useActionState(chooseAvatar, undefined);
   const equipped = state?.ok ?? current;
   const got = options.filter((o) => o.unlocked).length;
   return (
     <form action={dispatch} className="avatar-picker">
       <p className="dim small">
-        {got} de {options.length} liberados. Conquistas novas liberam mais.
+        {t("avatarsUnlocked", { got, total: options.length })}
       </p>
       <ul className="avatar-grid">
         {options.map((o) => {
@@ -37,14 +39,14 @@ export function AvatarPicker({ options, current }: { options: AvatarOption[]; cu
               >
                 <Avatar id={o.id} size="md" />
                 <span className="avatar-tile-name">{o.name}</span>
-                <span className="avatar-tile-state">{on ? "EQUIPADO" : o.unlocked ? "equipar" : o.how}</span>
+                <span className="avatar-tile-state">{on ? t("equipped") : o.unlocked ? t("equip") : o.how}</span>
               </button>
             </li>
           );
         })}
       </ul>
       <p role="status" className="small">
-        {state?.error ? <span className="out-warn">(!) {state.error}</span> : pending ? "Equipando..." : ""}
+        {state?.error ? <span className="out-warn">(!) {state.error}</span> : pending ? t("equipping") : ""}
       </p>
     </form>
   );

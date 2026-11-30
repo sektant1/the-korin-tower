@@ -12,31 +12,35 @@ import { getDaily } from "@/lib/daily";
 import { renderMarkdown } from "@/lib/markdown";
 import { listTracks } from "@/lib/tracks";
 import { FACTS, NEWS } from "@/lib/site-content";
+import { getLocale, getTranslations } from "next-intl/server";
+import { formatDay } from "@/lib/biblioteca/kinds";
 
 export default async function Home() {
-  const [latest, daily, tracks, { mascot }] = await Promise.all([
+  const [latest, daily, tracks, { mascot }, locale, t] = await Promise.all([
     latestChallenges(3),
     getDaily(),
     listTracks(),
     getFanart(),
+    getLocale(),
+    getTranslations("home"),
   ]);
   const fact = await renderMarkdown(
-    FACTS[Math.floor(Math.random() * FACTS.length)],
+    FACTS[Math.floor(Math.random() * FACTS.length)][locale],
   );
 
   return (
     <>
-      <Marquee label="Novidades">
+      <Marquee label={t("news")}>
         {latest.map((c) => (
           <span key={c.slug}>
-            <Gif gif={GIFS.sphere} height={18} className="marquee-gif" /> NOVO
-            DESAFIO: {c.title} &nbsp;&nbsp;&nbsp;
+            <Gif gif={GIFS.sphere} height={18} className="marquee-gif" />{" "}
+            {t("newChallenge", { title: c.title })} &nbsp;&nbsp;&nbsp;
           </span>
         ))}
         {daily && (
           <span>
             <Gif gif={GIFS.sphere} height={18} className="marquee-gif" />{" "}
-            DESAFIO DO DIA: {daily.title} &nbsp;&nbsp;&nbsp;
+            {t("dailyChallenge", { title: daily.title })} &nbsp;&nbsp;&nbsp;
           </span>
         )}
       </Marquee>
@@ -56,37 +60,37 @@ export default async function Home() {
 
       <BallDivider />
 
-      <Window title="dica.txt" className="fact-window">
+      <Window title={t("factWindow")} className="fact-window">
         <div className="fact markdown" dangerouslySetInnerHTML={{ __html: fact }} />
       </Window>
 
       {/* Mapa e mural lado a lado, com a mesma altura: o mapa define a linha e o mural rola por dentro. */}
       <div className="home-grid">
         <div className="home-news">
-          <Window title="mural.txt" className="news-window">
+          <Window title={t("newsWindow")} className="news-window">
             <ul className="news">
               {NEWS.map((n, k) => (
                 <li key={k}>
                   <p className="news-head">
-                    <span className="news-date">{n.date}</span>
+                    <span className="news-date">{formatDay(n.date, locale)}</span>
                     {k === 0 && <span className="new-badge">NEW!</span>}
                   </p>
-                  <p className="news-text">{n.text}</p>
+                  <p className="news-text">{n.text[locale]}</p>
                 </li>
               ))}
             </ul>
           </Window>
         </div>
 
-        <Window title="mapa.bmp" className="map-window">
-          <p className="dim small">Resolva {NEED_PER_FLOOR} desafios de um andar para liberar o próximo.</p>
+        <Window title={t("mapWindow")} className="map-window">
+          <p className="dim small">{t("mapHint", { need: NEED_PER_FLOOR })}</p>
           <TowerMap />
         </Window>
       </div>
 
       {TRACKS_ENABLED && (
-        <Window title="Trilhas">
-          <p className="dim small">Cada trilha concluída vale uma Esfera do Dragão.</p>
+        <Window title={t("tracksWindow")}>
+          <p className="dim small">{t("tracksHint")}</p>
           <ul className="track-list">
             {tracks.map((t) => (
               <li key={t.id}>

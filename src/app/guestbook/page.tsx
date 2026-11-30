@@ -9,50 +9,49 @@ import { GIFS } from "@/lib/gifs";
 import { GUESTBOOK_MAX, GUESTBOOK_PAGE, listGuestbook } from "@/lib/social";
 import { deleteGuestbookEntry, signGuestbook } from "./actions";
 import { PAGE_SCENES } from "@/lib/scenes";
+import { getTranslations } from "next-intl/server";
 
-export const metadata: Metadata = { title: "Guestbook" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getTranslations("guestbook"))("metaTitle") };
+}
 
 export default async function GuestbookPage({ searchParams }: { searchParams: Promise<{ p?: string }> }) {
   const page = Math.max(0, (Number((await searchParams).p) || 1) - 1);
-  const me = await getCurrentUser();
+  const [me, t] = await Promise.all([getCurrentUser(), getTranslations("guestbook")]);
   const { entries, total } = await listGuestbook(me, page);
   const pages = Math.max(1, Math.ceil(total / GUESTBOOK_PAGE));
 
   return (
     <>
       <PageBanner
-        title="LIVRO DE VISITAS"
+        title={t("title")}
         image={PAGE_SCENES.guestbook}
-        lead="Passou por aqui? Deixe um recado."
-        stats={[{ n: total, label: total === 1 ? "recado" : "recados" }]}
+        lead={t("lead")}
+        stats={[{ n: total, label: t("statMessages", { n: total }) }]}
       />
-      <Window title="Assine o guestbook">
+      <Window title={t("signWindow")}>
         <p className="center">
           <Gif gif={GIFS.guestbookButton} alt="Guestbook" /> <Gif gif={GIFS.navCommunity} alt="Community" />
         </p>
         {me ? (
           <PostForm
             action={signGuestbook}
-            label="Seu recado:"
-            placeholder="Passei por aqui..."
+            label={t("yourMessage")}
+            placeholder={t("placeholder")}
             max={GUESTBOOK_MAX}
-            submit="Assinar o livro"
+            submit={t("submit")}
           />
         ) : (
-          <p>
-            <Link href="/entrar?next=/guestbook">Entre</Link> para assinar.
-          </p>
+          <p>{t.rich("signInToSign", { link: (chunks) => <Link href="/entrar?next=/guestbook">{chunks}</Link> })}</p>
         )}
       </Window>
-      <Window title={`Recados (${total})`}>
-        <PostList posts={entries} onDelete={deleteGuestbookEntry} empty="Ninguém assinou ainda." />
+      <Window title={t("messages", { n: total })}>
+        <PostList posts={entries} onDelete={deleteGuestbookEntry} empty={t("empty")} />
         {pages > 1 && (
-          <nav className="pager" aria-label="Páginas do guestbook">
-            {page > 0 && <Link href={`/guestbook?p=${page}`}>◄ Mais novos</Link>}
-            <span>
-              Página {page + 1} de {pages}
-            </span>
-            {page + 1 < pages && <Link href={`/guestbook?p=${page + 2}`}>Mais antigos ►</Link>}
+          <nav className="pager" aria-label={t("pages")}>
+            {page > 0 && <Link href={`/guestbook?p=${page}`}>{t("newer")}</Link>}
+            <span>{t("pageOf", { n: page + 1, total: pages })}</span>
+            {page + 1 < pages && <Link href={`/guestbook?p=${page + 2}`}>{t("older")}</Link>}
           </nav>
         )}
       </Window>

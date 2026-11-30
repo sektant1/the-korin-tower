@@ -35,28 +35,28 @@ export async function POST(req: Request) {
   try {
     body = await req.json();
   } catch {
-    return bad(400, "JSON inválido");
+    return bad(400, "invalid JSON");
   }
   const { slug, language, source, stdin, mode, flags } = body;
-  if (typeof slug !== "string" || typeof source !== "string") return bad(400, "slug e source são obrigatórios");
-  if (mode !== "run" && mode !== "test" && mode !== "submit") return bad(400, "mode deve ser run, test ou submit");
-  if (!isLanguageId(language)) return bad(400, "linguagem inválida");
-  if (source.length > MAX_SOURCE) return bad(413, `código maior que ${MAX_SOURCE / 1024} KB`);
-  if (stdin !== undefined && (typeof stdin !== "string" || stdin.length > MAX_STDIN)) return bad(413, "stdin inválido ou grande demais");
+  if (typeof slug !== "string" || typeof source !== "string") return bad(400, "slug and source are required");
+  if (mode !== "run" && mode !== "test" && mode !== "submit") return bad(400, "mode must be run, test or submit");
+  if (!isLanguageId(language)) return bad(400, "invalid language");
+  if (source.length > MAX_SOURCE) return bad(413, `code larger than ${MAX_SOURCE / 1024} KB`);
+  if (stdin !== undefined && (typeof stdin !== "string" || stdin.length > MAX_STDIN)) return bad(413, "invalid or oversized stdin");
 
   const challenge = await getChallenge(slug);
-  if (!challenge) return bad(404, "desafio não encontrado");
-  if (!challenge.languages.includes(language)) return bad(400, `${LANGUAGES[language].label} não é permitida neste desafio`);
+  if (!challenge) return bad(404, "challenge not found");
+  if (!challenge.languages.includes(language)) return bad(400, `${LANGUAGES[language].label} is not allowed in this challenge`);
 
   const user = await getCurrentUser();
   // A torre tranca por andar. Convidado é travado só no navegador (o progresso dele mora lá).
   if (user) {
     const [tower, progress] = await Promise.all([getTowerData(), getProgressSummary(user.id)]);
     const lock = lockInfo(tower, progress.map, slug);
-    if (lock) return bad(403, `andar ${lock.floor} trancado: resolva mais ${lock.missing} desafio(s) do andar ${lock.from}`);
+    if (lock) return bad(403, `floor ${lock.floor} is locked: solve ${lock.missing} more challenge(s) on floor ${lock.from}`);
   }
   const limit = rateLimit(user ? `user:${user.id}` : `ip:${clientKey(req.headers)}`, Number(process.env.RUN_RATE_PER_MINUTE ?? 20));
-  if (!limit.ok) return bad(429, `muitas execuções; tente de novo em ${limit.retryAfterS}s`, { "retry-after": String(limit.retryAfterS) });
+  if (!limit.ok) return bad(429, `too many runs; try again in ${limit.retryAfterS}s`, { "retry-after": String(limit.retryAfterS) });
 
   const award = async (times: (number | null)[]) => {
     if (!user) return undefined;
@@ -70,17 +70,17 @@ export async function POST(req: Request) {
 
   // Python: o navegador julgou todos os testes (ocultos pelo hash) e manda o veredito.
   if (body.verdict !== undefined) {
-    if (language !== "python") return bad(400, "veredito do navegador só vale para Python");
-    if (mode !== "submit") return bad(400, "veredito só vale no submit");
+    if (language !== "python") return bad(400, "browser verdicts are only accepted for Python");
+    if (mode !== "submit") return bad(400, "verdicts are only accepted on submit");
     const v = body.verdict as { allPassed?: unknown; timesMs?: unknown };
     const times = Array.isArray(v?.timesMs) ? v.timesMs.slice(0, 200).map((t) => (typeof t === "number" && Number.isFinite(t) && t >= 0 ? Math.round(t) : null)) : [];
-    if (v?.allPassed !== true || times.length !== challenge.tests.length) return bad(400, "veredito inválido");
+    if (v?.allPassed !== true || times.length !== challenge.tests.length) return bad(400, "invalid verdict");
     const response: RunResponse = { mode: "submit", compile: { ok: true, output: "" }, tests: [], allPassed: true, warnings: [] };
     response.awarded = await award(times);
     return NextResponse.json(response);
   }
 
-  if (!SERVER_LANGUAGES.includes(language)) return bad(400, `${LANGUAGES[language].label} roda no navegador (na CLI: korin test --local)`);
+  if (!SERVER_LANGUAGES.includes(language)) return bad(400, `${LANGUAGES[language].label} runs in the browser (CLI: korin test --local)`);
 
   const { flags: okFlags, rejected } = acceptsFlags(language) ? sanitizeFlags(flags) : { flags: [], rejected: [] };
   const driver = challenge.drivers[language];
@@ -92,13 +92,13 @@ export async function POST(req: Request) {
 
   try {
     const result = await getServerRunner().runAndTest(code, language, tests, { checker: challenge.checker, timeLimitMs: challenge.timeLimitMs, flags: okFlags });
-    const warnings = [...result.warnings, ...(rejected.length ? [`flags ignoradas (não permitidas): ${rejected.join(" ")}`] : [])];
+    const warnings = [...result.warnings, ...(rejected.length ? [`ignored flags (not allowed): ${rejected.join(" ")}`] : [])];
     if (mode === "run") return NextResponse.json({ mode, compile: result.compile, run: result.tests[0] ? forDisplay(result.tests[0]) : null, warnings, wallMs: result.wallMs } satisfies RunResponse);
     const response: RunResponse = { mode, compile: result.compile, tests: result.tests.map(forDisplay), allPassed: result.compile.ok && result.allPassed, warnings, wallMs: result.wallMs };
     if (mode === "submit" && response.allPassed) response.awarded = await award(result.tests.map((t) => t.timeMs));
     return NextResponse.json(response);
   } catch (e) {
-    if (e instanceof DeadlineError) return bad(504, `${e.message}; tente de novo (o Compiler Explorer pode estar com fila)`);
+    if (e instanceof DeadlineError) return bad(504, `${e.message}; try again (Compiler Explorer may be busy)`);
     console.error("[run]", e);
     return bad(502, (e as Error).message);
   }

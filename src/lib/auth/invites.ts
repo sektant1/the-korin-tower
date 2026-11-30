@@ -21,7 +21,14 @@ export async function createInvite(opts: { isAdmin?: boolean; createdById?: stri
   });
 }
 
-export class InviteError extends Error {}
+export type InviteErrorCode = "usernameTaken" | "adminExists" | "invalidInvite" | "inviteUsed";
+
+/** Cadastro recusado. `code` vira a mensagem no idioma de quem tenta (auth.errors.<code>). */
+export class InviteError extends Error {
+  constructor(readonly code: InviteErrorCode) {
+    super(code);
+  }
+}
 
 /**
  * ADMIN_BOOTSTRAP_CODE (env, 16+ caracteres): cria o primeiro admin pelo próprio site,
@@ -44,7 +51,7 @@ export async function createUserWithInvite(code: string, data: { username: strin
     return await consume(code, data);
   } catch (e) {
     // Corrida entre dois cadastros com o mesmo nome: a constraint unique decide.
-    if ((e as { code?: string }).code === "P2002") throw new InviteError("esse nome de usuário já existe");
+    if ((e as { code?: string }).code === "P2002") throw new InviteError("usernameTaken");
     throw e;
   }
 }
@@ -52,25 +59,25 @@ export async function createUserWithInvite(code: string, data: { username: strin
 function consume(code: string, data: { username: string; passwordHash?: string; githubId?: string }) {
   return prisma.$transaction(async (tx) => {
     if (isBootstrapCode(code)) {
-      if (await tx.user.count({ where: { isAdmin: true } })) throw new InviteError("já existe um admin: peça um convite a ele");
+      if (await tx.user.count({ where: { isAdmin: true } })) throw new InviteError("adminExists");
       if (await tx.user.findUnique({ where: { username: data.username }, select: { id: true } })) {
-        throw new InviteError("esse nome de usuário já existe");
+        throw new InviteError("usernameTaken");
       }
       return tx.user.create({ data: { ...data, isAdmin: true } });
     }
     const invite = await tx.invite.findUnique({ where: { code } });
     if (!invite || invite.usedById || (invite.expiresAt && invite.expiresAt < new Date())) {
-      throw new InviteError("convite inválido, vencido ou já usado");
+      throw new InviteError("invalidInvite");
     }
     if (await tx.user.findUnique({ where: { username: data.username }, select: { id: true } })) {
-      throw new InviteError("esse nome de usuário já existe");
+      throw new InviteError("usernameTaken");
     }
     const user = await tx.user.create({ data: { ...data, isAdmin: invite.isAdmin } });
     const { count } = await tx.invite.updateMany({
       where: { code, usedById: null },
       data: { usedById: user.id, usedAt: new Date() },
     });
-    if (count !== 1) throw new InviteError("convite já usado");
+    if (count !== 1) throw new InviteError("inviteUsed");
     return user;
   });
 }

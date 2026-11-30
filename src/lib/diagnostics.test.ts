@@ -62,11 +62,11 @@ ZeroDivisionError: division by zero`)!;
 test("runtime: panic do Rust e sinais de C", () => {
   const p = explainRuntime("rust", 101, "thread 'main' panicked at main.rs:3:13:\nindex out of bounds: the len is 3 but the index is 7\nnote: run with `RUST_BACKTRACE=1`")!;
   assert.equal(p.line, 3);
-  assert.match(p.hint!, /índice/);
+  assert.match(p.hint!, /index out of bounds/);
   assert.match(explainRuntime("c", 139, "")!.title, /segmentation fault/);
   assert.match(explainRuntime("cpp", 136, "")!.hint!, /zero/);
   const a = explainRuntime("c", 134, "main: main.c:9: soma: Assertion `x > 0' failed.\n")!;
-  assert.equal(a.title, "assert falhou: x > 0");
+  assert.equal(a.title, "assert failed: x > 0");
   assert.equal(a.line, 9);
   assert.equal(explainRuntime("c", 0, ""), null);
 });

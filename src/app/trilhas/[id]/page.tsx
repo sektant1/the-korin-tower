@@ -8,16 +8,17 @@ import { getTrack } from "@/lib/tracks";
 import { PAGE_SCENES } from "@/lib/scenes";
 import { TRACKS_ENABLED } from "@/lib/features";
 import { TracksUnderConstruction } from "@/components/TracksUnderConstruction";
+import { getTranslations } from "next-intl/server";
 
 type Params = { params: Promise<{ id: string }> };
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
-  return { title: (await getTrack((await params).id))?.title ?? "Trilha" };
+  return { title: (await getTrack((await params).id))?.title ?? (await getTranslations("tracks"))("fallbackTitle") };
 }
 
 export default async function TrackPage({ params }: Params) {
   if (!TRACKS_ENABLED) return <TracksUnderConstruction />;
-  const track = await getTrack((await params).id);
+  const [track, t] = await Promise.all([getTrack((await params).id), getTranslations("tracks")]);
   if (!track) notFound();
 
   return (
@@ -25,18 +26,18 @@ export default async function TrackPage({ params }: Params) {
       <PageBanner
         title={track.title}
         image={PAGE_SCENES.detonado}
-        kicker="Trilha"
+        kicker={t("kicker")}
         sub={track.description}
         stats={[
           {
             n: track.steps.length,
-            label: track.steps.length === 1 ? "passo" : "passos",
+            label: t("statSteps", { n: track.steps.length }),
           },
         ]}
       />
       <Window title={`${track.title}.txt`}>
-        <nav className="crumbs" aria-label="Você está em">
-          <Link href="/trilhas">Trilhas</Link> » {track.title}
+        <nav className="crumbs" aria-label={t("breadcrumbs")}>
+          <Link href="/trilhas">{t("metaTitle")}</Link> » {track.title}
         </nav>
         <TrackProgress
           slugs={track.steps.filter((s) => s.scored).map((s) => s.slug)}
@@ -49,7 +50,7 @@ export default async function TrackPage({ params }: Params) {
           {track.steps.map((s, i) => (
             <li key={s.slug}>
               <span className="floor-n">
-                PASSO {String(i + 1).padStart(2, "0")}
+                {t("stepN", { n: String(i + 1).padStart(2, "0") })}
               </span>
               <Link href={`/desafio/${s.slug}?trilha=${track.id}`}>
                 {s.title}
@@ -59,8 +60,8 @@ export default async function TrackPage({ params }: Params) {
               {s.scored ? (
                 <ProgressBadge slug={s.slug} />
               ) : (
-                <span className="tag" title="Roda no navegador, sem testes">
-                  livre
+                <span className="tag" title={t("freeTitle")}>
+                  {t("free")}
                 </span>
               )}
             </li>

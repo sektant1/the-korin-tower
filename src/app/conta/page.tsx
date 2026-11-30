@@ -19,13 +19,17 @@ import { dropApiToken } from "./actions";
 import { PasswordForm } from "./PasswordForm";
 import { TokenForm } from "./TokenForm";
 import { PAGE_SCENES } from "@/lib/scenes";
+import { getFormatter, getTranslations } from "next-intl/server";
+import type { AchievementKey } from "@/lib/achievements";
 
-export const metadata: Metadata = { title: "Minha conta" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getTranslations("account"))("metaTitle") };
+}
 
 export default async function AccountPage() {
   const me = await getCurrentUser();
   if (!me) redirect("/entrar?next=/conta");
-  const [user, summary, profile, tokens] = await Promise.all([
+  const [user, summary, profile, tokens, t, ta, format] = await Promise.all([
     prisma.user.findUniqueOrThrow({
       where: { id: me.id },
       select: { passwordHash: true, githubId: true, createdAt: true },
@@ -33,7 +37,11 @@ export default async function AccountPage() {
     getProgressSummary(me.id),
     getPlayerProfile(me.username),
     listApiTokens(me.id),
+    getTranslations("account"),
+    getTranslations("achievements"),
+    getFormatter(),
   ]);
+  const day = (d: Date) => format.dateTime(d, { dateStyle: "short" });
   const solved = Object.values(summary.map).filter(
     (s) => s === "solved",
   ).length;
@@ -45,112 +53,104 @@ export default async function AccountPage() {
   const owned = { achievements: new Set(unlocked.map((u) => u.id)), isAdmin: me.isAdmin };
   const avatarOptions = AVATARS.map((a) => {
     const open = isAvatarUnlocked(a, owned);
-    return { id: a.id, name: a.name, unlocked: open, how: open ? undefined : unlockHint(a) };
+    const hint = unlockHint(a);
+    const how =
+      hint.kind === "achievement"
+        ? t("hint.achievement", { name: ta(`items.${hint.id as AchievementKey}.name`) })
+        : hint.kind === "free"
+          ? ""
+          : t(`hint.${hint.kind}`);
+    return { id: a.id, name: a.name, unlocked: open, how: open ? undefined : how };
   });
 
   return (
     <>
       <PageBanner
-        title="MINHA CONTA"
+        title={t("title")}
         image={PAGE_SCENES.conta}
         focus="center 40%"
-        kicker="JOGADOR"
+        kicker={t("kicker")}
         lead={me.username}
         stats={[
-          { n: summary.points, label: "pontos" },
-          { n: solved, label: solved === 1 ? "resolvido" : "resolvidos" },
-          { n: profile?.floorsOpen ?? 1, label: `de ${FLOORS} andares` },
+          { n: summary.points, label: t("statPoints") },
+          { n: solved, label: t("statSolved", { n: solved }) },
+          { n: profile?.floorsOpen ?? 1, label: t("statFloors", { n: FLOORS }) },
         ]}
       >
         <p className="page-banner-extra">
-          <Link href={`/jogador/${me.username}`}>Ver perfil público ►</Link>
+          <Link href={`/jogador/${me.username}`}>{t("publicProfile")}</Link>
         </p>
       </PageBanner>
       <div className="account-grid">
-        <Window title="Perfil">
+        <Window title={t("profile")}>
           <div className="profile-head">
             <AvatarDialog options={avatarOptions} current={profile?.avatar ?? DEFAULT_AVATAR_ID}>
               <Avatar id={profile?.avatar} size="lg" />
             </AvatarDialog>
           </div>
           <dl className="stats98">
-            <dt>Sequência</dt>
-            <dd>
-              {profile?.streak.current ?? 0} {(profile?.streak.current ?? 0) === 1 ? "dia" : "dias"} (melhor:{" "}
-              {profile?.streak.best ?? 0})
-            </dd>
-            <dt>Desistências</dt>
+            <dt>{t("streak")}</dt>
+            <dd>{t("streakValue", { n: profile?.streak.current ?? 0, best: profile?.streak.best ?? 0 })}</dd>
+            <dt>{t("gaveUp")}</dt>
             <dd>{gaveUp}</dd>
-            <dt>Na torre desde</dt>
-            <dd>{user.createdAt.toLocaleDateString("pt-BR")}</dd>
-            <dt>GitHub</dt>
+            <dt>{t("since")}</dt>
+            <dd>{day(user.createdAt)}</dd>
+            <dt>{t("github")}</dt>
             <dd>
               {user.githubId ? (
-                "ligado"
+                t("githubLinked")
               ) : githubConfig() ? (
                 <a href="/api/auth/github" className="btn98 small">
-                  Ligar conta GitHub
+                  {t("linkGithub")}
                 </a>
               ) : (
-                "não configurado no site"
+                t("githubOff")
               )}
             </dd>
           </dl>
           <div className="profile-actions">
-            {me.isAdmin && <Link href="/admin">Painel admin</Link>}
+            {me.isAdmin && <Link href="/admin">{t("adminPanel")}</Link>}
             <form action={logout}>
               <button type="submit" className="btn98">
-                Sair
+                {t("signOut")}
               </button>
             </form>
           </div>
         </Window>
-        <Window title={`Conquistas (${count.got}/${count.total})`}>
+        <Window title={t("achievements", { got: count.got, total: count.total })}>
           <AchievementShelf unlocked={unlocked} />
         </Window>
-        <Window title={user.passwordHash ? "Trocar senha" : "Criar senha"}>
-          {!user.passwordHash && (
-            <p className="dim small">
-              Você entra pelo GitHub. Com uma senha, entra também por usuário e
-              senha.
-            </p>
-          )}
+        <Window title={user.passwordHash ? t("changePassword") : t("createPassword")}>
+          {!user.passwordHash && <p className="dim small">{t("githubOnly")}</p>}
           <PasswordForm hasPassword={!!user.passwordHash} />
         </Window>
-        <Window title="Tokens da CLI (korin)">
-          <p className="small">
-            Para a <Link href="/cli">CLI</Link>. Um token vale como a sua senha,
-            quem o tiver envia código em seu nome.
-          </p>
+        <Window title={t("tokens")}>
+          <p className="small">{t.rich("tokensIntro", { link: (chunks) => <Link href="/cli">{chunks}</Link> })}</p>
           {tokens.length > 0 && (
             <table className="table98 tokens-table">
               <thead>
                 <tr>
-                  <th>Nome</th>
-                  <th>Prefixo</th>
-                  <th>Criado</th>
-                  <th>Último uso</th>
+                  <th>{t("tokenName")}</th>
+                  <th>{t("tokenPrefix")}</th>
+                  <th>{t("tokenCreated")}</th>
+                  <th>{t("tokenLastUsed")}</th>
                   <th></th>
                 </tr>
               </thead>
               <tbody>
-                {tokens.map((t) => (
-                  <tr key={t.id}>
-                    <td>{t.name}</td>
+                {tokens.map((tk) => (
+                  <tr key={tk.id}>
+                    <td>{tk.name}</td>
                     <td>
-                      <code>{t.prefix}…</code>
+                      <code>{tk.prefix}…</code>
                     </td>
-                    <td>{t.createdAt.toLocaleDateString("pt-BR")}</td>
-                    <td>
-                      {t.lastUsedAt
-                        ? t.lastUsedAt.toLocaleDateString("pt-BR")
-                        : "nunca"}
-                    </td>
+                    <td>{day(tk.createdAt)}</td>
+                    <td>{tk.lastUsedAt ? day(tk.lastUsedAt) : t("never")}</td>
                     <td>
                       <form action={dropApiToken}>
-                        <input type="hidden" name="id" value={t.id} />
+                        <input type="hidden" name="id" value={tk.id} />
                         <button type="submit" className="btn98 small">
-                          Revogar
+                          {t("revoke")}
                         </button>
                       </form>
                     </td>

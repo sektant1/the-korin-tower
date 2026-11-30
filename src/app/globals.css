@@ -7440,3 +7440,48 @@ h4:hover > .h-anchor,
     animation: none !important;
   }
 }
+
+/* ---------- Idioma (PT | EN) ----------
+   Canto do cabeçalho, no rótulo pixel ciano. O idioma atual fica "aceso" e desabilitado. */
+.lang-switch {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 1;
+  display: inline-flex;
+  border: 2px solid;
+  border-color: var(--w98-light) var(--w98-dark) var(--w98-dark) var(--w98-light);
+  background: var(--w98-shadow);
+}
+.lang-switch button {
+  min-width: 36px;
+  min-height: 24px;
+  padding: 4px 6px;
+  font: 8px/1 var(--font-pixel-stack);
+  color: var(--panel-dim);
+  background: var(--w98-face);
+  border: 0;
+  cursor: pointer;
+}
+.lang-switch button + button {
+  border-left: 2px solid var(--w98-dark);
+}
+.lang-switch button:hover:not(:disabled) {
+  color: var(--fg);
+  background: #4a3b74;
+}
+.lang-switch button[aria-pressed="true"] {
+  color: #00141a;
+  background: var(--cyan);
+  cursor: default;
+}
+.lang-switch button:focus-visible {
+  outline: 2px solid var(--fg);
+  outline-offset: -2px;
+}
+@media (max-width: 760px) {
+  .lang-switch {
+    top: 4px;
+    right: 4px;
+  }
+}

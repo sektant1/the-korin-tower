@@ -1,9 +1,11 @@
 import type { ChallengeSummary } from "@/lib/challenges";
+import { useTranslations } from "next-intl";
 import { ChallengeCard } from "./Tower";
 
 /** Grade de cartuchos. O estado (andar, trancado, próximo, CLEAR) é decidido no navegador. */
 export function ChallengeList({ items, categoryNames }: { items: ChallengeSummary[]; categoryNames: Record<string, string> }) {
-  if (!items.length) return <p className="dim">Nenhum desafio aqui ainda.</p>;
+  const t = useTranslations("challenges");
+  if (!items.length) return <p className="dim">{t("empty")}</p>;
   return (
     <ul className="cart-grid">
       {items.map((c) => (

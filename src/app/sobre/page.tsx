@@ -12,36 +12,35 @@ import {
 } from "@/components/Retro";
 import { siteUrl } from "@/lib/site-url";
 import { PAGE_SCENES } from "@/lib/scenes";
+import { getTranslations } from "next-intl/server";
 
-export const metadata: Metadata = { title: "Sobre" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getTranslations("about"))("metaTitle") };
+}
 
 export default async function AboutPage() {
-  const url = await siteUrl();
+  const [url, t] = await Promise.all([siteUrl(), getTranslations("about")]);
   const snippet = `<a href="${url}"><img src="${url}/korin-88x31.svg" width="88" height="31" alt="The Korin Tower"></a>`;
   return (
     <>
       <PageBanner
-        title="SOBRE"
+        title={t("title")}
         image={PAGE_SCENES.sobre}
-        lead="Quem mantém a torre e como colocar um link para ela no seu site."
+        lead={t("lead")}
       />
       <div className="two-col">
         <Window title="me.bmp">
           <div className="photo-frame">
-            <Gif gif={GIFS.gokuStand} height={170} alt="Foto do karin" />
+            <Gif gif={GIFS.gokuStand} height={170} alt={t("photoAlt")} />
           </div>
           <p className="center small">
-            <Blink>★ MESTRE KARIN ★</Blink>
+            <Blink>{t("master")}</Blink>
           </p>
         </Window>
-        <Window title="leiame.txt">
-          <p>Esse é meu blog feito para treinar programação com os amigos.</p>
-          <p>
-            Cada andar é um tema. Cada desafio compila no browser e passa por
-            testes. O editor é Vim porque se tu é um programador sério, tu usa
-            vim.
-          </p>
-          <p>Coisas que eu curto:</p>
+        <Window title={t("readme")}>
+          <p>{t("p1")}</p>
+          <p>{t("p2")}</p>
+          <p>{t("likes")}</p>
           <ul className="star-list">
             <li>C++</li>
             <li>Tarkov</li>
@@ -53,16 +52,16 @@ export default async function AboutPage() {
       </div>
       <BallDivider />
       <div className="two-col">
-        <Window title="botao.txt">
+        <Window title={t("buttonFile")}>
           <div id="botao" className="link-back">
             <Button88 kind="korin" />
-            <p className="small">Link para a torre com este botão:</p>
+            <p className="small">{t("linkWithButton")}</p>
             <textarea
               className="stdin98 snippet"
               readOnly
               rows={3}
               defaultValue={snippet}
-              aria-label="HTML do botão"
+              aria-label={t("buttonHtml")}
             />
           </div>
         </Window>
@@ -94,21 +93,22 @@ export default async function AboutPage() {
                 href="https://iquilezles.org/articles/"
                 rel="noopener noreferrer"
               >
-                Artigos do Inigo Quilez
+                {t("quilez")}
               </a>
             </li>
           </ul>
         </Window>
       </div>
-      <Window title="botoes.txt">
+      <Window title={t("buttonsFile")}>
         <ButtonWall kinds={ALL_BUTTONS} />
         <p className="dim small center">
-          Botões resgatados de sites pessoais antigos. Fonte dos títulos: Saiyan
-          Sans, de{" "}
-          <a href="https://www.tboyonline.com" rel="noopener noreferrer">
-            Ben Palmer
-          </a>
-          .
+          {t.rich("credits", {
+            link: (chunks) => (
+              <a href="https://www.tboyonline.com" rel="noopener noreferrer">
+                {chunks}
+              </a>
+            ),
+          })}
         </p>
       </Window>
     </>

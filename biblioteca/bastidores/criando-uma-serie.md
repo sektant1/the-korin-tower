@@ -1,6 +1,6 @@
 ---
-title: Criando uma série
-description: Do series.yml ao último post, passo a passo, com um exemplo de três partes.
+title: Creating a series
+description: From series.yml to the last post, step by step, with a three-part example.
 kind: tutorial
 series: bastidores
 part: 3
@@ -10,153 +10,157 @@ date: 2026-11-12
 draft: true
 ---
 
-Uma série junta posts que devem ser lidos em ordem. Quem lê vê a lista de partes, os botões de anterior e próxima, o progresso ("2/5 lidos") e um botão que leva direto à primeira parte não lida.
+A series groups posts that should be read in order. Readers see the list of parts, the previous and next buttons, the progress ("2/5 read") and a button that takes them straight to the first unread part.
 
-O exemplo aqui é uma série de três partes chamada "Ponteiros na unha".
+The example here is a three-part series called "Pointers by hand".
 
-## 1. Declare a série no series.yml
+## 1. Declare the series in series.yml
 
-Toda série começa em `biblioteca/series.yml`. Acrescente um item no arquivo:
+Every series starts in `biblioteca/series.yml`. Add an item to the file:
 
 ```yaml title="biblioteca/series.yml"
 - id: bastidores
   title: Bastidores da Biblioteca
   description: Como escrever e publicar posts na Biblioteca.
 
-- id: ponteiros-na-unha
+- id: pointers-by-hand
   title: Ponteiros na unha
   description: De endereço de memória a linked list genérica, em C.
   scene: 6
+  en:
+    title: Pointers by hand
+    description: From memory addresses to a generic linked list, in C.
 ```
 
-| Campo | Obrigatório | O que faz |
+| Field | Required | What it does |
 | --- | --- | --- |
-| `id` | sim | Identificador usado nos posts e na URL (`/biblioteca/serie/ponteiros-na-unha`). Só minúsculas, números e hífens. |
-| `title` | sim | Nome que aparece no índice, na página da série e no topo de cada parte. |
-| `description` | não | Uma ou duas frases sobre o que a série cobre. |
-| `scene` | não | Imagem do banner, de 1 a 8 (as mesmas dos andares). Sem ela, o site escolhe uma fixa a partir do `id`. |
+| `id` | yes | The identifier used in the posts and in the URL (`/biblioteca/serie/pointers-by-hand`). Lowercase letters, numbers and hyphens only. |
+| `title` | yes | The name shown in the index, on the series page and at the top of each part. |
+| `description` | no | One or two sentences about what the series covers. |
+| `scene` | no | Banner image, from 1 to 8 (the same as the floors). Without it, the site picks a fixed one from the `id`. |
+| `en` | no | `title` and `description` for readers browsing in English. |
 
-> [!NOTA] A ordem do arquivo é a ordem do site
-> As séries aparecem no índice na mesma ordem do `series.yml`, e o número do volume (VOL.01, VOL.02...) vem dessa posição. Para destacar uma série nova, coloque-a no topo.
+> [!NOTE] The file order is the site order
+> Series show up in the index in the same order as in `series.yml`, and the volume number (VOL.01, VOL.02...) comes from that position. To feature a new series, put it at the top.
 
-> [!CUIDADO] Não troque o id depois de publicar
-> O `id` está na URL da série e é como o navegador de cada leitor guarda o progresso. Para mudar o nome que aparece, mude só o `title`.
+> [!WARNING] Don't change the id after publishing
+> The `id` is in the series URL and it's how each reader's browser stores their progress. To change the displayed name, change only the `title`.
 
-### Os cenários
+### The scenes
 
-| `scene` | Cenário |
+| `scene` | Scene |
 | ---: | --- |
 | 1 | Kame House |
-| 2 | Torneio de Artes Marciais |
-| 3 | Torre de Karin |
-| 4 | Templo de Kami |
-| 5 | Planeta do Kaioh |
-| 6 | Planeta Namek |
-| 7 | Jogos de Cell |
-| 8 | Reino dos Kaioshin |
+| 2 | World Martial Arts Tournament |
+| 3 | Korin Tower |
+| 4 | Kami's Lookout |
+| 5 | King Kai's Planet |
+| 6 | Planet Namek |
+| 7 | Cell Games |
+| 8 | Sacred World of the Kai |
 
-Todas as partes da série usam o cenário da série, a não ser que um post defina o próprio `scene:` no frontmatter.
+Every part of the series uses the series' scene, unless a post sets its own `scene:` in the frontmatter.
 
-## 2. Crie uma pasta para as partes
+## 2. Create a folder for the parts
 
-Não é obrigatório. É só para o repositório ficar organizado, com uma pasta por série e um arquivo por parte.
+It's not required. It just keeps the repository tidy, with one folder per series and one file per part.
 
 ```text title="biblioteca/"
 biblioteca/
 ├── series.yml
-└── ponteiros-na-unha/
-    ├── o-que-e-um-ponteiro.md
-    ├── aritmetica-de-ponteiros.md
-    └── lista-ligada-generica.md
+└── pointers-by-hand/
+    ├── what-is-a-pointer.md
+    ├── pointer-arithmetic.md
+    └── generic-linked-list.md
 ```
 
-O nome da pasta não importa para o site. A URL de cada post vem do nome do arquivo: `/biblioteca/o-que-e-um-ponteiro`.
+The folder name doesn't matter to the site. Each post's URL comes from its file name: `/biblioteca/what-is-a-pointer`.
 
-> [!DICA] Nomes de arquivo sem número
-> Evite `01-o-que-e-um-ponteiro.md`: o número vira parte da URL e fica errado se você reordenar. A ordem vem do `part`, não do nome.
+> [!TIP] File names without numbers
+> Avoid `01-what-is-a-pointer.md`: the number becomes part of the URL and goes wrong if you reorder. The order comes from `part`, not from the name.
 
-## 3. Ligue cada post à série
+## 3. Link each post to the series
 
-No frontmatter de cada parte, diga a série e a posição:
+In each part's frontmatter, state the series and the position:
 
-```yaml title="ponteiros-na-unha/o-que-e-um-ponteiro.md"
+```yaml title="pointers-by-hand/what-is-a-pointer.md"
 ---
-title: O que é um ponteiro
-description: Endereços, o operador & e o operador *.
+title: What is a pointer
+description: Addresses, the & operator and the * operator.
 kind: tutorial
-series: ponteiros-na-unha
+series: pointers-by-hand
 part: 1
-tags: [c, ponteiros]
+tags: [c, pointers]
 level: 1
 date: 2026-11-20
 ---
 ```
 
-```yaml title="ponteiros-na-unha/aritmetica-de-ponteiros.md"
+```yaml title="pointers-by-hand/pointer-arithmetic.md"
 ---
-title: Aritmética de ponteiros
+title: Pointer arithmetic
 kind: tutorial
-series: ponteiros-na-unha
+series: pointers-by-hand
 part: 2
-tags: [c, ponteiros, arrays]
+tags: [c, pointers, arrays]
 level: 2
 date: 2026-11-27
 ---
 ```
 
-```yaml title="ponteiros-na-unha/lista-ligada-generica.md"
+```yaml title="pointers-by-hand/generic-linked-list.md"
 ---
 title: Generic linked list
 kind: tutorial
-series: ponteiros-na-unha
+series: pointers-by-hand
 part: 3
-tags: [c, ponteiros, estruturas]
+tags: [c, pointers, data-structures]
 level: 3
 date: 2026-12-04
 challenges: [linked-list-generica]
 ---
 ```
 
-- `series` precisa ser exatamente o `id` do `series.yml`.
-- `part` define a ordem. Os números não precisam ser seguidos: `10`, `20`, `30` funciona e deixa espaço para encaixar uma parte no meio sem renumerar as outras. O site sempre mostra "parte 1, 2, 3" na ordem.
-- Uma série pode misturar tipos: um tutorial seguido de uma referência, por exemplo.
+- `series` must be exactly the `id` from `series.yml`.
+- `part` sets the order. The numbers don't have to be consecutive: `10`, `20`, `30` works and leaves room to slot in a part without renumbering the others. The site always shows "part 1, 2, 3" in order.
+- A series can mix kinds: a tutorial followed by a reference, for example.
 
-## 4. Confira antes do commit
+## 4. Check before you commit
 
 ```sh
-npm run dev   # abra /biblioteca/serie/ponteiros-na-unha
-npm test      # valida o series.yml e todos os posts
+npm run dev   # open /biblioteca/serie/pointers-by-hand
+npm test      # validates series.yml and every post
 ```
 
-O `npm test` acusa os erros mais comuns com o nome do arquivo:
+`npm test` reports the most common mistakes with the file name (the messages are in Portuguese):
 
-| Mensagem | Causa |
+| Message | Cause |
 | --- | --- |
-| `série 'x' não está em series.yml` | `series:` com erro de digitação, ou a série não foi declarada. |
-| `série 'x' tem duas partes 2` | Dois posts com o mesmo `part`. |
-| `'part' deve ser um inteiro >= 1` | `part: 0`, `part: 1.5` ou `part: dois`. |
-| `'scene' vai de 1 a 8` | Cenário fora da lista. |
+| `série 'x' não está em series.yml` | A typo in `series:`, or the series was never declared. |
+| `série 'x' tem duas partes 2` | Two posts with the same `part`. |
+| `'part' deve ser um inteiro >= 1` | `part: 0`, `part: 1.5` or `part: two`. |
+| `'scene' vai de 1 a 8` | A scene outside the list. |
 
-## 5. Publicando aos poucos
+## 5. Publishing a little at a time
 
-Dá para publicar antes de terminar a série inteira:
+You can publish before the whole series is done:
 
-- Com `draft: true`, a parte fica visível só para admin.
-- Com uma `date` no futuro, a parte aparece sozinha no dia. No exemplo acima, as datas de 20/11, 27/11 e 04/12 lançam uma parte por semana sem você mexer em nada.
+- With `draft: true`, the part is visible only to admins.
+- With a future `date`, the part shows up on its own on that day. In the example above, the dates Nov 20, Nov 27 and Dec 4 release one part a week without you touching anything.
 
-Quem lê só enxerga as partes já publicadas: com uma parte no ar, a série mostra "parte 1 de 1" e cresce conforme as outras saem. Série sem nenhuma parte publicada não aparece no índice.
+Readers only see the parts already published: with one part live, the series shows "part 1 of 1" and grows as the others come out. A series with no published part doesn't appear in the index.
 
-> [!IMPORTANTE]
-> Rascunhos e posts agendados nunca entram no feed RSS. Cada parte entra no feed no dia em que é publicada.
+> [!IMPORTANT]
+> Drafts and scheduled posts never go into the RSS feed. Each part enters the feed on the day it's published.
 
-## 6. Mudanças depois de publicar
+## 6. Changes after publishing
 
-Para reordenar, troque os números de `part`. As URLs não mudam.
+To reorder, change the `part` numbers. The URLs don't change.
 
-Para inserir uma parte no meio, use um número intermediário (`part: 15` entre `10` e `20`) ou renumere as seguintes.
+To insert a part in the middle, use an in-between number (`part: 15` between `10` and `20`) or renumber the following ones.
 
-Para tirar um post da série, apague as linhas `series` e `part`. Ele continua no ar como post avulso.
+To take a post out of the series, delete the `series` and `part` lines. It stays live as a standalone post.
 
-Para encerrar a série, apague o item do `series.yml` e as linhas `series`/`part` dos posts. Se sobrar algum post apontando para a série, o `npm test` avisa.
+To end the series, delete its item from `series.yml` and the `series`/`part` lines from the posts. If any post still points to the series, `npm test` tells you.
 
-Para os outros campos do frontmatter, veja [Escrevendo um post](doc:escrevendo-um-post). O que dá para usar dentro do texto está na [referência do Markdown](doc:referencia-do-markdown).
+For the other frontmatter fields, see [Writing a post](doc:escrevendo-um-post). What you can use inside the text is in the [Markdown reference](doc:referencia-do-markdown).

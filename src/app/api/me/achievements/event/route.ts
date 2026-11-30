@@ -10,6 +10,6 @@ export async function POST(req: Request) {
   if (!user) return NextResponse.json({ unlocked: false });
   const body = (await req.json().catch(() => null)) as { id?: unknown } | null;
   const id = typeof body?.id === "string" ? body.id : "";
-  if (!isEventAchievement(id)) return NextResponse.json({ error: "conquista desconhecida" }, { status: 400 });
+  if (!isEventAchievement(id)) return NextResponse.json({ error: "unknown achievement" }, { status: 400 });
   return NextResponse.json({ unlocked: await unlockEventAchievement(user.id, id) });
 }

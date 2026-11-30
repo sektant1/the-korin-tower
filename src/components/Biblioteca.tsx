@@ -4,6 +4,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { setDocRead, useReadDocs } from "@/lib/client/store";
+import { useLocale, useTranslations } from "next-intl";
 import { DOC_KINDS, formatDay, type DocKind } from "@/lib/biblioteca/kinds";
 import type { DocMeta } from "@/lib/biblioteca/parse";
 import type { TocEntry } from "@/lib/biblioteca/render";
@@ -11,18 +12,21 @@ import type { TocEntry } from "@/lib/biblioteca/render";
 /* ---------- selos ---------- */
 
 export function KindBadge({ kind }: { kind: DocKind }) {
+  const tk = useTranslations("docKinds");
   return (
-    <span className={`kind-badge kind-${kind}`} title={DOC_KINDS[kind].hint}>
-      {DOC_KINDS[kind].label}
+    <span className={`kind-badge kind-${kind}`} title={tk(`${kind}.hint`)}>
+      {tk(`${kind}.label`)}
     </span>
   );
 }
 
 export function ReadBadge({ slug }: { slug: string }) {
+  const t = useTranslations("library");
+  const locale = useLocale();
   const reads = useReadDocs();
   if (!reads[slug]) return null;
   return (
-    <span className="read-badge" title={`Lido em ${formatDay(reads[slug])}`}>
+    <span className="read-badge" title={t("readOn", { date: formatDay(reads[slug], locale) })}>
       ✓ LIDO
     </span>
   );
@@ -32,16 +36,17 @@ export function ReadBadge({ slug }: { slug: string }) {
 
 /** "3/5 lidos" de uma série, neste navegador. */
 export function SeriesProgress({ slugs }: { slugs: string[] }) {
+  const t = useTranslations("library");
   const reads = useReadDocs();
   const done = slugs.filter((s) => reads[s]).length;
   const pct = slugs.length ? Math.round((done / slugs.length) * 100) : 0;
   return (
     <div className="track-progress">
-      <div className="xp-bar" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Partes lidas">
+      <div className="xp-bar" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={t("partsRead")}>
         <span style={{ width: `${pct}%` }} />
       </div>
       <span className="track-count">
-        {done}/{slugs.length} {done === slugs.length && slugs.length > 0 ? "COMPLETA" : "lidos"}
+        {done}/{slugs.length} {done === slugs.length && slugs.length > 0 ? t("complete") : t("read")}
       </span>
     </div>
   );
@@ -49,15 +54,17 @@ export function SeriesProgress({ slugs }: { slugs: string[] }) {
 
 /** Botão para a primeira parte ainda não lida. */
 export function SeriesNext({ docs, compact }: { docs: { slug: string; title: string }[]; compact?: boolean }) {
+  const t = useTranslations("library");
   const reads = useReadDocs();
   const next = docs.find((d) => !reads[d.slug]);
   if (!docs.length) return null;
-  if (!next) return <p className="pass">Série completa.</p>;
-  const verb = docs[0].slug === next.slug ? "COMEÇAR" : "CONTINUAR";
+  if (!next) return <p className="pass">{t("seriesComplete")}</p>;
+  const first = docs[0].slug === next.slug;
+  const verb = first ? t("start") : t("continue");
   return (
     <p className="series-next">
-      <Link href={`/biblioteca/${next.slug}`} className="btn98 play" aria-label={`${verb === "COMEÇAR" ? "Começar" : "Continuar"} a série: ${next.title}`}>
-        {compact ? verb : `${verb}: ${next.title}`} <span className="arrow" aria-hidden="true">►</span>
+      <Link href={`/biblioteca/${next.slug}`} className="btn98 play" aria-label={t(first ? "startSeries" : "continueSeries", { title: next.title })}>
+        {compact ? verb : t("verbTitle", { verb, title: next.title })} <span className="arrow" aria-hidden="true">►</span>
       </Link>
     </p>
   );
@@ -84,6 +91,8 @@ export function LibraryBrowser({
   tags: { tag: string; count: number }[];
   initial: { q: string; kind: DocKind | ""; tag: string };
 }) {
+  const t = useTranslations("library");
+  const tk = useTranslations("docKinds");
   const [q, setQ] = useState(initial.q);
   const [kind, setKind] = useState<DocKind | "">(initial.kind);
   const [tag, setTag] = useState(initial.tag);
@@ -136,7 +145,7 @@ export function LibraryBrowser({
     <div className="lib-browser">
       <div className="lib-search" role="search">
         <label htmlFor="lib-q" className="sr-only">
-          Buscar na biblioteca
+          {t("searchLabel")}
         </label>
         <svg className="lib-search-icon" viewBox="0 0 16 16" width="18" height="18" aria-hidden="true" shapeRendering="crispEdges">
           {/* lupa em pixel art */}
@@ -148,7 +157,7 @@ export function LibraryBrowser({
           id="lib-q"
           type="search"
           className="lib-input"
-          placeholder="Buscar por título, assunto ou tag..."
+          placeholder={t("searchPlaceholder")}
           value={q}
           onChange={(e) => setQ(e.target.value)}
           onKeyDown={(e) => {
@@ -161,46 +170,46 @@ export function LibraryBrowser({
           spellCheck={false}
         />
         {q ? (
-          <button type="button" className="lib-clear" onClick={() => (setQ(""), input.current?.focus())} aria-label="Limpar busca">
+          <button type="button" className="lib-clear" onClick={() => (setQ(""), input.current?.focus())} aria-label={t("clearSearch")}>
             ×
           </button>
         ) : (
-          <kbd className="lib-key" title="Aperte / para buscar">
+          <kbd className="lib-key" title={t("pressSlash")}>
             /
           </kbd>
         )}
       </div>
 
-      <div className="lib-filters" role="group" aria-label="Filtrar por tipo">
+      <div className="lib-filters" role="group" aria-label={t("filterKind")}>
         <button type="button" className={`chip98 ${kind === "" ? "on" : ""}`} aria-pressed={kind === ""} onClick={() => setKind("")}>
-          Tudo <small>{docs.length}</small>
+          {t("all")} <small>{docs.length}</small>
         </button>
         {(Object.keys(DOC_KINDS) as DocKind[])
           .filter((k) => kindCounts.has(k))
           .map((k) => (
-            <button key={k} type="button" className={`chip98 kind-${k} ${kind === k ? "on" : ""}`} aria-pressed={kind === k} onClick={() => setKind(kind === k ? "" : k)} title={DOC_KINDS[k].hint}>
-              {DOC_KINDS[k].label} <small>{kindCounts.get(k)}</small>
+            <button key={k} type="button" className={`chip98 kind-${k} ${kind === k ? "on" : ""}`} aria-pressed={kind === k} onClick={() => setKind(kind === k ? "" : k)} title={tk(`${k}.hint`)}>
+              {tk(`${k}.label`)} <small>{kindCounts.get(k)}</small>
             </button>
           ))}
       </div>
 
       {tags.length > 0 && (
-        <div className="lib-tags" role="group" aria-label="Filtrar por tag">
-          {visibleTags.map(({ tag: t, count }) => (
-            <button key={t} type="button" className={`tag tag-btn ${tag === t ? "on" : ""}`} aria-pressed={tag === t} onClick={() => setTag(tag === t ? "" : t)}>
-              #{t} <small>{count}</small>
+        <div className="lib-tags" role="group" aria-label={t("filterTag")}>
+          {visibleTags.map(({ tag: tg, count }) => (
+            <button key={tg} type="button" className={`tag tag-btn ${tag === tg ? "on" : ""}`} aria-pressed={tag === tg} onClick={() => setTag(tag === tg ? "" : tg)}>
+              #{tg} <small>{count}</small>
             </button>
           ))}
           {tags.length > visibleTags.length && (
             <button type="button" className="link-btn small" onClick={() => setAllTags(true)}>
-              +{tags.length - visibleTags.length} tags
+              {t("moreTags", { n: tags.length - visibleTags.length })}
             </button>
           )}
         </div>
       )}
 
       <p className="lib-count dim small" aria-live="polite">
-        {shown.length} {shown.length === 1 ? "post" : "posts"}
+        {t("count", { n: shown.length })}
         {filtered && (
           <>
             {" "}
@@ -214,14 +223,14 @@ export function LibraryBrowser({
                 setTag("");
               }}
             >
-              limpar filtros
+              {t("clearFilters")}
             </button>
           </>
         )}
       </p>
 
       {shown.length === 0 ? (
-        <p className="lib-empty">Nenhum post encontrado.</p>
+        <p className="lib-empty">{t("noResults")}</p>
       ) : (
         <ul className="doc-list">
           {shown.map((d) => (
@@ -234,16 +243,19 @@ export function LibraryBrowser({
 }
 
 export function DocRow({ doc: d, seriesTitle, onTag, partLabel }: { doc: DocMeta; seriesTitle?: string | null; onTag?: (t: string) => void; partLabel?: string }) {
+  const t = useTranslations("library");
+  const tk = useTranslations("docKinds");
+  const locale = useLocale();
   return (
     <li className={`doc-row kind-${d.kind} ${d.draft ? "is-draft" : ""}`}>
       <p className="doc-row-kicker">
-        <span className="doc-row-kind" title={DOC_KINDS[d.kind].hint}>
-          {partLabel ?? DOC_KINDS[d.kind].label}
+        <span className="doc-row-kind" title={tk(`${d.kind}.hint`)}>
+          {partLabel ?? tk(`${d.kind}.label`)}
         </span>
-        <span>{formatDay(d.updated ?? d.date)}</span>
+        <span>{formatDay(d.updated ?? d.date, locale)}</span>
         <span>{d.readingMin} min</span>
         <span className="doc-row-flags">
-          {d.draft && <span className="draft-badge">RASCUNHO</span>}
+          {d.draft && <span className="draft-badge">{t("draft")}</span>}
           <ReadBadge slug={d.slug} />
         </span>
       </p>
@@ -254,7 +266,7 @@ export function DocRow({ doc: d, seriesTitle, onTag, partLabel }: { doc: DocMeta
       <p className="doc-row-meta">
         {seriesTitle && d.series && (
           <Link href={`/biblioteca/serie/${d.series}`} className="doc-row-series">
-            série: {seriesTitle}
+            {t("seriesLink", { title: seriesTitle })}
             {d.part ? ` #${d.part}` : ""}
           </Link>
         )}
@@ -314,6 +326,7 @@ export function DocToc({ toc }: { toc: TocEntry[] }) {
  * e marca como lido quando o fim do texto aparece na tela.
  */
 export function DocEnhancer({ slug, bodyId, endId }: { slug: string; bodyId: string; endId: string }) {
+  const t = useTranslations("library");
   const bar = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -329,16 +342,16 @@ export function DocEnhancer({ slug, bodyId, endId }: { slug: string; bodyId: str
       const b = document.createElement("button");
       b.type = "button";
       b.className = "code-copy";
-      b.textContent = "copiar";
-      b.setAttribute("aria-label", "Copiar código");
+      b.textContent = t("copy");
+      b.setAttribute("aria-label", t("copyCode"));
       b.onclick = async () => {
         try {
           await navigator.clipboard.writeText(code.textContent ?? "");
-          b.textContent = "copiado!";
+          b.textContent = t("copied");
         } catch {
-          b.textContent = "erro :(";
+          b.textContent = t("copyError");
         }
-        setTimeout(() => (b.textContent = "copiar"), 1500);
+        setTimeout(() => (b.textContent = t("copy")), 1500);
       };
       head.appendChild(b);
       buttons.push(b);
@@ -364,7 +377,7 @@ export function DocEnhancer({ slug, bodyId, endId }: { slug: string; bodyId: str
       window.removeEventListener("resize", onResize);
       buttons.forEach((b) => b.remove());
     };
-  }, [slug, bodyId, endId]);
+  }, [slug, bodyId, endId, t]);
 
   return (
     <div className="reading-bar" aria-hidden="true">
@@ -375,17 +388,19 @@ export function DocEnhancer({ slug, bodyId, endId }: { slug: string; bodyId: str
 
 /** Marcar/desmarcar como lido na mão. */
 export function ReadToggle({ slug }: { slug: string }) {
+  const t = useTranslations("library");
   const reads = useReadDocs();
   const isRead = Boolean(reads[slug]);
   return (
     <button type="button" className="btn98 small" aria-pressed={isRead} onClick={() => setDocRead(slug, !isRead)}>
-      {isRead ? "✓ Lido (desmarcar)" : "Marcar como lido"}
+      {isRead ? t("readToggleOn") : t("readToggleOff")}
     </button>
   );
 }
 
 /** Lista de partes da série, com ✓ nas lidas. */
 export function SeriesParts({ docs, current }: { docs: DocMeta[]; current?: string }) {
+  const t = useTranslations("library");
   const reads = useReadDocs();
   return (
     <ol className="series-parts">
@@ -399,7 +414,7 @@ export function SeriesParts({ docs, current }: { docs: DocMeta[]; current?: stri
           ) : (
             <Link href={`/biblioteca/${d.slug}`}>{d.title}</Link>
           )}
-          {d.draft && <span className="draft-badge">RASCUNHO</span>}
+          {d.draft && <span className="draft-badge">{t("draft")}</span>}
         </li>
       ))}
     </ol>
