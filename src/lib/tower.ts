@@ -121,7 +121,9 @@ export function isOpen(data: TowerData, progress: ProgressMap, slug: string): bo
   const c = data.challenges.find((x) => x.slug === slug);
   if (!c) return true; // desafio fora do manifesto (ex.: criado agora no admin): não trava ninguém
   if (progress[slug]) return true; // já resolvido ou desistiu: sempre dá para voltar
-  if (data.andares[floorOf(c) - 1]?.emObras) return false; // em obras: nem trilha nem desafio do dia abrem
+  // Em obras (ou num andar que saiu do Registro): nem trilha nem desafio do dia abrem.
+  const andar = data.andares[floorOf(c) - 1];
+  if (!andar || andar.emObras) return false;
   if (slug === data.daily) return true;
   const f = floors(data, progress)[floorOf(c) - 1];
   if (f.open) return true;
@@ -133,17 +135,29 @@ export interface LockInfo {
   /** andar que precisa ser trabalhado para abrir este */
   from: number;
   missing: number;
+  /** `from` está em obras: não há o que resolver, a subida está fechada por enquanto */
+  obras: boolean;
 }
 
-/** Por que está trancado: qual andar abaixo ainda precisa de resolvidos. */
+/**
+ * Por que está trancado: o primeiro andar, de baixo para cima, que impede a subida até o
+ * do desafio. Ou ainda faltam resolvidos nele, ou ele está em obras (marcado no Registro,
+ * sem desafios, ou fora do Registro).
+ */
 export function lockInfo(data: TowerData, progress: ProgressMap, slug: string): LockInfo | null {
   if (isOpen(data, progress, slug)) return null;
   const c = data.challenges.find((x) => x.slug === slug)!;
   const fs = floors(data, progress);
   const floor = floorOf(c);
-  // O primeiro andar fechado abaixo do alvo é o que trava a subida.
-  const from = fs.find((f) => f.n < floor && f.missingForNext > 0) ?? fs[floor - 2];
-  return { floor, from: from.n, missing: from.missingForNext };
+  const obras = (n: number): LockInfo => ({ floor, from: n, missing: 0, obras: true });
+  if (floor > fs.length) return obras(floor);
+  for (const f of fs.slice(0, floor)) {
+    const marked = data.andares[f.n - 1].emObras;
+    if (f.n === floor) return marked ? obras(f.n) : null;
+    if (marked || f.obras) return obras(f.n);
+    if (f.missingForNext > 0) return { floor, from: f.n, missing: f.missingForNext, obras: false };
+  }
+  return null;
 }
 
 /** Passos de uma trilha: o próximo é o primeiro com testes ainda não resolvido. */

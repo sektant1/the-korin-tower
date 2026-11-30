@@ -92,6 +92,7 @@
     "play": "JOGAR",
     "view": "VER",
     "gateTitle": "andar {n} trancado",
+    "gateObras": "Este desafio fica no <b>andar {floor}</b>, mas o <b>andar {from}</b> está em obras. A subida reabre quando a obra terminar.",
     "gateText": "Este desafio fica no <b>andar {floor}</b>. Para subir até aqui, resolva mais <b>{missing}</b> do andar {from} ({solved}/{total} feitos).",
     "gateShortcuts": "Atalhos: o próximo passo de uma trilha e o desafio do dia abrem mesmo com o andar trancado.",
     "trackLabel": "Trilha {title}",

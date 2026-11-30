@@ -92,6 +92,7 @@
     "play": "PLAY",
     "view": "VIEW",
     "gateTitle": "floor {n} locked",
+    "gateObras": "This challenge is on <b>floor {floor}</b>, but <b>floor {from}</b> is under construction. The climb reopens when the work is done.",
     "gateText": "This challenge is on <b>floor {floor}</b>. To climb up here, solve <b>{missing}</b> more on floor {from} ({solved}/{total} done).",
     "gateShortcuts": "Shortcuts: the next step of a track and the daily challenge open even when the floor is locked.",
     "trackLabel": "Track {title}",

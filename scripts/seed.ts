@@ -7,7 +7,7 @@ import { prisma } from "@/lib/db";
 
 async function main() {
   const prune = process.argv.includes("--prune");
-  const { categories, challenges, tracks, errors } = await loadAll(process.cwd());
+  const { andares, categories, challenges, tracks, errors } = await loadAll(process.cwd());
   if (errors.length) {
     console.error("❌ Erros em /challenges:\n" + errors.map((e) => "  - " + e).join("\n"));
     process.exit(1);
@@ -40,6 +40,13 @@ async function main() {
     });
     const tr = langs.length ? ` [${langs.map((t) => t.locale).join(", ")}]` : "";
     console.log(`✔ ${c.slug} (${tests.filter((t) => !t.hidden).length} públicos, ${tests.filter((t) => t.hidden).length} ocultos)${tr}`);
+  }
+
+  // Desafios criados pela web não passam pelo loader: se um andar saiu do Registro, avisa quem ficou fora.
+  const semAndar = await prisma.challenge.findMany({ where: { floor: { gt: andares.length } }, select: { slug: true, floor: true } });
+  if (semAndar.length) {
+    console.error(`❌ desafios em andares que não existem mais (a torre tem ${andares.length}): ${semAndar.map((c) => `${c.slug} (andar ${c.floor})`).join(", ")}`);
+    process.exit(1);
   }
 
   // Trilhas espelham tracks.yml: as que saíram do arquivo somem do banco.

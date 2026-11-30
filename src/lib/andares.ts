@@ -35,7 +35,12 @@ export function parseAndares(files: { file: string; raw: string }[]): Andar[] {
     const where = `conteudo/andares/${file}`;
     const slug = file.replace(/\.ya?ml$/, "");
     if (!SLUG_RE.test(slug)) throw new AndarError(`${where}: slug '${slug}' inválido (use minúsculas, números e hífens no nome do arquivo)`);
-    const d = YAML.parse(raw) ?? {};
+    let d;
+    try {
+      d = YAML.parse(raw) ?? {};
+    } catch (e) {
+      throw new AndarError(`${where}: YAML inválido: ${(e as Error).message}`);
+    }
     if (typeof d.nome !== "string" || !d.nome.trim()) throw new AndarError(`${where}: falta 'nome'`);
     if (!Number.isInteger(d.ordem) || d.ordem < 1) throw new AndarError(`${where}: 'ordem' deve ser um inteiro >= 1`);
     if (typeof d.imagem !== "string" || !d.imagem.startsWith("/andares/")) {

@@ -53,7 +53,14 @@ export async function POST(req: Request) {
   if (user) {
     const [tower, progress] = await Promise.all([getTowerData(), getProgressSummary(user.id)]);
     const lock = lockInfo(tower, progress.map, slug);
-    if (lock) return bad(403, `floor ${lock.floor} is locked: solve ${lock.missing} more challenge(s) on floor ${lock.from}`);
+    if (lock) {
+      return bad(
+        403,
+        lock.obras
+          ? `floor ${lock.floor} is locked: floor ${lock.from} is under construction`
+          : `floor ${lock.floor} is locked: solve ${lock.missing} more challenge(s) on floor ${lock.from}`,
+      );
+    }
   }
   const limit = rateLimit(user ? `user:${user.id}` : `ip:${clientKey(req.headers)}`, Number(process.env.RUN_RATE_PER_MINUTE ?? 20));
   if (!limit.ok) return bad(429, `too many runs; try again in ${limit.retryAfterS}s`, { "retry-after": String(limit.retryAfterS) });

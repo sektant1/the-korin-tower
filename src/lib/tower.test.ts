@@ -39,7 +39,7 @@ test("resolver o mínimo do andar abre o de cima; andares abrem em sequência", 
   // Resolver a3 pela trilha não abre o andar 4 enquanto o 2 não estiver feito.
   const p2 = { ...p, a3: "solved" } as const;
   assert.equal(currentFloor(data, p2), 2);
-  assert.deepEqual(lockInfo(data, p2, "a4"), { floor: 4, from: 2, missing: 3 });
+  assert.deepEqual(lockInfo(data, p2, "a4"), { floor: 4, from: 2, missing: 3, obras: false });
   assert.equal(lockInfo(data, p2, "a1"), null);
 });
 
@@ -109,4 +109,23 @@ test("andar em obras fecha até a trilha e o desafio do dia, mas não o já reso
 test("andar vazio continua em obras sem precisar da flag", () => {
   assert.equal(floors(data, {})[4].obras, true, "andar 5 da fixture não tem desafios");
   assert.equal(floors(data, {})[0].obras, false);
+});
+
+const comObras = (...ns: number[]): TowerData => ({ ...data, andares: data.andares.map((a) => (ns.includes(a.n) ? { ...a, emObras: true } : a)) });
+
+test("lockInfo: andar 1 em obras não quebra e diz que está em obras", () => {
+  assert.deepEqual(lockInfo(comObras(1), {}, "a1"), { floor: 1, from: 1, missing: 0, obras: true });
+});
+
+test("lockInfo: andar em obras no caminho é o motivo, nunca 'faltam 0'", () => {
+  const full = { a1: "solved", b1: "solved", s1: "solved" } as const;
+  assert.deepEqual(lockInfo(comObras(2), full, "a2"), { floor: 2, from: 2, missing: 0, obras: true });
+  assert.deepEqual(lockInfo(comObras(2), full, "a4"), { floor: 4, from: 2, missing: 0, obras: true });
+});
+
+test("desafio num andar que não existe mais fica fechado, sem quebrar", () => {
+  const orfao: TowerData = { ...data, challenges: [...data.challenges, ch("x9", 9)] };
+  assert.equal(isOpen(orfao, {}, "x9"), false);
+  assert.deepEqual(lockInfo(orfao, {}, "x9"), { floor: 9, from: 9, missing: 0, obras: true });
+  assert.equal(floors(orfao, {}).length, 5);
 });

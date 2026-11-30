@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { andarScene, andaresEmObras, parseAndares, pickScene, viewAndares } from "./andares";
+import { AndarError, andarScene, andaresEmObras, parseAndares, pickScene, viewAndares } from "./andares";
 import { loadAndares } from "./andares-load";
 
 const yml = (file: string, raw: string) => ({ file, raw });
@@ -95,4 +95,8 @@ test("emObras é opcional, padrão false, e precisa ser booleano", () => {
 test("andaresEmObras lista os números marcados", () => {
   const all = parseAndares([yml("a.yml", andar(1)), yml("b.yml", andar(2, "emObras: true\n")), yml("c.yml", andar(3, "emObras: true\n"))]);
   assert.deepEqual(andaresEmObras(all), [2, 3]);
+});
+
+test("YAML inválido vira AndarError com o nome do arquivo", () => {
+  assert.throws(() => parseAndares([yml("quebrado.yml", "nome: [A\nordem: 1\n")]), (e: Error) => e.name === "Error" && /conteudo\/andares\/quebrado\.yml: YAML inválido/.test(e.message) && e instanceof AndarError);
 });

@@ -406,16 +406,16 @@ export function ChallengeGate({ slug, children }: { slug: string; children: Reac
           <Gif gif={GIFS.piccolo} height={110} className="gate-guard" />
         </FloorStrip>
         <p>
-          {tr.rich("gateText", {
+          {lock.obras ? tr.rich("gateObras", { floor: lock.floor, from: lock.from, b: (chunks) => <b>{chunks}</b> }) : tr.rich("gateText", {
             floor: lock.floor,
             missing: lock.missing,
             from: lock.from,
-            solved: from.solved,
-            total: from.scored,
+            solved: from?.solved ?? 0,
+            total: from?.scored ?? 0,
             b: (chunks) => <b>{chunks}</b>,
           })}
         </p>
-        {suggestions.length > 0 && (
+        {!lock.obras && suggestions.length > 0 && (
           <ul className="gate-list">
             {suggestions.map((c) => (
               <li key={c.slug}>

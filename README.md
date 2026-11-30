@@ -36,9 +36,9 @@ Repositório de desafios de programação (C, C++, Rust e Python: algoritmos, es
 
 Regras em `src/lib/tower.ts` (puras, com testes), usadas pelo servidor (`/api/run`, perfil, CLI) e pelo navegador (`src/components/Tower.tsx`):
 
-- Cada **andar é uma dificuldade** (1 a 5), com um lugar de Dragon Ball por andar (`FLOOR_NAMES`, imagens em `public/andares`). O andar 1 está sempre aberto; o andar N+1 abre quando o jogador resolve 5 desafios com testes do andar N (ou todos, se há menos que 5). A torre tem 8 andares no mapa: os sem desafios ficam "em obras" e não abrem.
+- Os **andares** vêm do Registro de Andares: um arquivo por andar em `conteudo/andares/<slug>.yml` (`nome`, `ordem`, `imagem` em `public/andares`, `foco`, `emObras`, `en.nome`). Cada desafio diz o seu andar (`floor:`), independente da `difficulty` (que só vale pontos). O andar 1 está sempre aberto; o andar N+1 abre quando o jogador resolve 5 desafios com testes do andar N (ou todos, se há menos que 5). Andar sem desafios, ou marcado `emObras: true`, fica "em obras": não abre e tranca os de cima.
 - **Trilhas** (`challenges/tracks.yml`) são escadas: o próximo passo de uma trilha abre mesmo com o andar trancado. O desafio do dia também abre sempre.
-- **Esferas do Dragão**: uma por trilha concluída. Medalhas "Meio da Torre" e "Topo da Torre" ao abrir os andares 3 e 5.
+- **Esferas do Dragão**: uma por trilha concluída. Medalhas "Meio da Torre" e "Topo da Torre" ao chegar no meio e no último andar.
 - Convidado: a tranca é só no navegador (o progresso mora no `localStorage`). Com conta, `/api/run` recusa desafio trancado.
 - A home mostra um único "continuar": trilha em andamento, senão o primeiro desafio aberto do andar atual.
 
@@ -207,7 +207,8 @@ Outros comandos: `run` (stdin por pipe, `-i arquivo` ou o 1º teste), `push` (sa
    ```markdown
    ---
    title: Meu Desafio
-   difficulty: 3              # 1 a 5
+   difficulty: 3              # 1 a 5 (pontos)
+   floor: 3                   # andar da torre: 1 a N (arquivos em conteudo/andares)
    tags: [ponteiros, parsing]
    languages: [c, cpp, rust, python]  # ids de src/lib/languages.ts
    timeLimitMs: 2000          # por teste, calibrado em C (Python ganha 3x); máx. 5000
