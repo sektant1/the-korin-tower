@@ -9,7 +9,7 @@ date: 2026-11-12
 draft: true
 ---
 
-Every Library post is a `.md` file inside the repository's `biblioteca/` folder. There's no database and no admin panel. The file is the post, and it goes live on the next deploy.
+Every Library post is a `.md` file inside the repository's `biblioteca/` folder. To edit it, run `npm run dev` locally and open `/keystatic` → **Posts**. The editor saves to Git working files, not to the database. The next deploy publishes your committed changes.
 
 ## Where the file goes
 
@@ -17,7 +17,6 @@ Any `.md` inside `biblioteca/` (in any subfolder) becomes a post. Subfolders are
 
 ```text {% title="layout" %}
 biblioteca/
-├── series.yml                     ← list of series
 ├── assets/                        ← images
 │   └── stack.png
 ├── pointers/
@@ -42,7 +41,7 @@ title: Pointers without fear        # required
 date: 2026-11-12                    # required (YYYY-MM-DD)
 description: One sentence shown in the list and in the feed.
 kind: tutorial                      # tutorial | guia | referencia | artigo
-series: pointers-by-hand            # id of a series in series.yml
+series: pointers-by-hand            # filename of a series, without .yaml
 part: 1                             # position in the series
 tags: [c, pointers, memory]
 level: 2                            # 1 to 5 dragon balls
@@ -66,26 +65,26 @@ A tutorial (`tutorial`) is step by step, from zero to working, for someone follo
 
 ## Series
 
-A series is a sequence of posts read in order. Declare the series once in `biblioteca/series.yml`:
+A series is a sequence of posts read in order. Create it in **Séries** in Keystatic, or add a file:
 
-```yaml {% title="biblioteca/series.yml" %}
-- id: pointers-by-hand
-  title: Ponteiros na unha
-  description: De endereço de memória a linked list genérica.
-  en:
-    title: Pointers by hand
-    description: From memory addresses to a generic linked list.
+```yaml {% title="conteudo/series/pointers-by-hand.yaml" %}
+title: Ponteiros na unha
+description: De endereço de memória a linked list genérica.
+order: 2
+en:
+  title: Pointers by hand
+  description: From memory addresses to a generic linked list.
 ```
 
 And in each post of the series, `series: pointers-by-hand` and `part: 1`, `part: 2`... The list of series in the index, the series page, the "part 2 of 5", the previous/next buttons and the reading progress are all generated from that.
 
 {% callout type="note" %}
-The order of the series in the index is the order in `series.yml`. A series with no published post doesn't show up.
+The index sorts series by `order`. A series with no published post doesn't show up.
 {% /callout %}
 
 ## Languages
 
-The site shows each reader their language (Portuguese in Brazil, English elsewhere, or whatever they pick in the header switch). A post is shown as written. To offer a second language, put a `post.en.md` next to `post.md`: its frontmatter only needs `title` (and optionally `description`), and its body replaces the original for English readers. Everything else (date, tags, series, slug) comes from the original. The `en:` block in `series.yml` does the same for series titles.
+The site shows each reader their language (Portuguese in Brazil, English elsewhere, or whatever they pick in the header switch). A post is shown as written. To offer a second language, put a `post.en.md` next to `post.md`: its frontmatter only needs `title` (and optionally `description`), and its body replaces the original for English readers. Everything else (date, tags, series, slug) comes from the original. The `en:` block in each series file does the same for series titles.
 
 ## Drafts and scheduling
 

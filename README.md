@@ -27,7 +27,7 @@ Repositório de desafios de programação (C, C++, Rust e Python: algoritmos, es
 - **Driver oculto (estilo LeetCode):** `driver.<ext>` no desafio é anexado ao código do jogador antes de compilar. O jogador escreve só as funções/classe; o driver lê o stdin e chama.
 - **Contas (Fase 2):** usuário/senha (scrypt) ou GitHub OAuth, cadastro só com convite. Sessão em banco: o cookie `httpOnly` leva um token aleatório e o banco guarda só o sha256. Sem login dá para jogar tudo, com progresso no `localStorage`, mas sem pontos nem solução.
 - **Progresso no servidor:** só `/api/run` (submit aprovado) marca "resolvido". A solução de referência só sai de `/api/challenges/<slug>/solution` para quem resolveu ou desistiu. Rascunhos, dicas reveladas e preferências do editor ficam na conta.
-- **Comunidade (Fase 3):** trilhas vêm de `challenges/tracks.yml` pelo seed. Guestbook e comentários aceitam texto puro com `` `código` ``, blocos ```` ``` ```` e `||spoiler||`; só quem tem conta escreve. Cada submit aprovado guarda o código (`Submission`), que alimenta "soluções dos outros" (mesma regra da solução de referência) e os recordes. Medalhas não têm tabela: são calculadas do progresso (`src/lib/badges.ts`).
+- **Comunidade (Fase 3):** trilhas vêm de `conteudo/trilhas/` pelo seed. Guestbook e comentários aceitam texto puro com `` `código` ``, blocos ```` ``` ```` e `||spoiler||`; só quem tem conta escreve. Cada submit aprovado guarda o código (`Submission`), que alimenta "soluções dos outros" (mesma regra da solução de referência) e os recordes. Medalhas não têm tabela: são calculadas do progresso (`src/lib/badges.ts`).
 - **Torneio (Fase 5):** desafio do dia com bônus, sequências de dias, recordes de menor código e mais rápido, perfil público (`/jogador/<nome>`) e `/feed.xml`. Design em [docs/fase-5.md](docs/fase-5.md).
 - **CLI (Fase 6):** `korin pick <slug>` baixa enunciado, template e testes públicos para uma pasta; `korin test`/`korin submit` usam a mesma `/api/run` do site (C/C++/Rust) ou o `python3` local (Python), autenticados por token pessoal (`Authorization: Bearer korin_...`, gerado em `/conta`). A CLI é um arquivo Node servido pelo próprio site em `/cli/korin.mjs`. Design em [docs/fase-6.md](docs/fase-6.md).
 - **Pontos:** 100 × dificuldade; resolver o desafio do dia no próprio dia vale +50%; cada dica revelada antes de resolver tira 20% (mínimo 20%); desistir zera aquele desafio (`src/lib/scoring.ts`).
@@ -36,8 +36,8 @@ Repositório de desafios de programação (C, C++, Rust e Python: algoritmos, es
 
 Regras em `src/lib/tower.ts` (puras, com testes), usadas pelo servidor (`/api/run`, perfil, CLI) e pelo navegador (`src/components/Tower.tsx`):
 
-- Os **andares** vêm do Registro de Andares: um arquivo por andar em `conteudo/andares/<slug>.yml` (`nome`, `ordem`, `imagem` em `public/andares`, `foco`, `emObras`, `en.nome`). Cada desafio diz o seu andar (`floor:`), independente da `difficulty` (que só vale pontos). O andar 1 está sempre aberto; o andar N+1 abre quando o jogador resolve 5 desafios com testes do andar N (ou todos, se há menos que 5). Andar sem desafios, ou marcado `emObras: true`, fica "em obras": não abre e tranca os de cima.
-- **Trilhas** (`challenges/tracks.yml`) são escadas: o próximo passo de uma trilha abre mesmo com o andar trancado. O desafio do dia também abre sempre.
+- Os **andares** vêm do Registro de Andares: um arquivo por andar em `conteudo/andares/<slug>.yaml` (`nome`, `ordem`, `imagem` em `public/andares`, `foco`, `emObras`, `en.nome`). Cada desafio diz o seu andar (`floor:`), independente da `difficulty` (que só vale pontos). O andar 1 está sempre aberto; o andar N+1 abre quando o jogador resolve 5 desafios com testes do andar N (ou todos, se há menos que 5). Andar sem desafios, ou marcado `emObras: true`, fica "em obras": não abre e tranca os de cima.
+- **Trilhas** (`conteudo/trilhas/`) são escadas: o próximo passo de uma trilha abre mesmo com o andar trancado. O desafio do dia também abre sempre.
 - **Esferas do Dragão**: uma por trilha concluída. Medalhas "Meio da Torre" e "Topo da Torre" ao chegar no meio e no último andar.
 - Convidado: a tranca é só no navegador (o progresso mora no `localStorage`). Com conta, `/api/run` recusa desafio trancado.
 - A home mostra um único "continuar": trilha em andamento, senão o primeiro desafio aberto do andar atual.
@@ -46,8 +46,6 @@ Regras em `src/lib/tower.ts` (puras, com testes), usadas pelo servidor (`/api/ru
 
 ```
 challenges/                    ← desafios (edite aqui)
-  categories.yml               ← categorias e ordem do menu
-  tracks.yml                   ← trilhas: listas ordenadas de slugs
   <categoria>/<slug>/
     README.md                  ← frontmatter YAML + enunciado em Markdoc
     NOTES.md                   ← notas do professor (opcional)
@@ -57,6 +55,8 @@ challenges/                    ← desafios (edite aqui)
     tests/public/NN.in, NN.out ← testes visíveis
     tests/hidden/NN.in, NN.out ← testes ocultos
     assets/                    ← imagens usadas no enunciado (./assets/x.svg)
+conteudo/                      ← um .yaml por andar, categoria, trilha, série, notícia e fato
+biblioteca/                    ← posts em Markdoc; imagens em assets/
 prisma/                        ← schema e migrações
 scripts/
   seed.ts                      ← importa /challenges para o banco
@@ -70,8 +70,9 @@ src/
     api/run/                   ← C/C++/Rust no Compiler Explorer; registra o resolvido
     api/challenges/[slug]/     ← dicas (uma por vez), solução e testes (para o Python)
     api/cli/                   ← lista, desafio (Markdown cru + testes públicos), desafio do dia, whoami
-    cli/                       ← página de instalação e download da CLI
-    desafio/[slug]/            ← página do desafio
+    (site)/                    ← páginas públicas e painel administrativo
+    cli/korin.mjs/             ← download da CLI
+    keystatic/                 ← editor local do catálogo
   components/
     workspace/                 ← editor Vim, painel de saída (diagnósticos, diffs, PPM)
     Retro.tsx, PixelSprite.tsx ← marquee, blink, under construction, sprites
@@ -123,7 +124,7 @@ O site fala português e inglês, com [next-intl](https://next-intl.dev) e sem p
 
 - **Interface:** `src/i18n/messages/pt.json` (fonte) e `en.json`. Server components usam `getTranslations("ns")`; client components, `useTranslations("ns")`. As chaves são tipadas e `npm test` confere que os dois arquivos têm as mesmas chaves, os mesmos parâmetros e que toda mensagem compila.
 - **Desafios:** `README.en.md` (frontmatter com `title` e `hints`, corpo é o enunciado) e `NOTES.en.md` ao lado dos originais. O seed grava na tabela `ChallengeTranslation`; sem tradução, aparece o português. `npm run verify` lista os que faltam.
-- **Categorias, trilhas e séries:** bloco `en: { name/title, description }` em `categories.yml`, `tracks.yml` e `biblioteca/series.yml`.
+- **Categorias, trilhas e séries:** bloco `en: { name/title, description }` nos arquivos em `conteudo/categorias/`, `conteudo/trilhas/` e `conteudo/series/`.
 - **Biblioteca:** um post aparece como foi escrito; `post.en.md` ao lado de `post.md` dá a versão em inglês.
 - **Sempre em inglês:** saída do console, mensagens do compilador/juiz, comandos do editor e erros da API.
 
@@ -200,6 +201,18 @@ korin submit                           # todos os testes, no servidor (Python: a
 
 Outros comandos: `run` (stdin por pipe, `-i arquivo` ou o 1º teste), `push` (salva rascunho na conta), `hint`, `solution`, `giveup`, `daily --pick`, `open`, `config lang=cpp`, `update`. `KORIN_TOKEN`/`KORIN_URL` servem para scripts. O fonte é `cli/korin.mjs`; `cli/package.json` está pronto para um `npm publish` (`npm i -g korin-cli`).
 
+## Editando conteúdo
+
+Rode `npm run dev` e abra [localhost:3000/keystatic](http://localhost:3000/keystatic).
+O editor grava no repositório. O servidor de desenvolvimento escuta só na máquina local; não exponha o editor na rede. Não está disponível em produção.
+
+- **Andares, categorias, trilhas, séries, mural e fatos:** um arquivo `.yaml` por item em `conteudo/`.
+- **Posts:** arquivos `.md` em `biblioteca/`. Para traduções, mantenha `post.en.md` ao lado de `post.md`.
+- **Desafios:** edite `README.md` e `README.en.md` nas coleções de desafios. Use `categoria/slug` como caminho, sem renomear desafios existentes. Templates, soluções, drivers, notas, imagens e testes ficam no editor de código.
+- **No editor Markdoc:** use **Fórmula LaTeX** ou **Equação LaTeX** para inserir fórmulas. Para apontar para uma imagem já versionada, use **Imagem do repositório** e informe o Markdown `![descrição](./assets/arquivo.svg)`.
+
+Revise `git diff` antes de commitar. Rode `npm run check` e `npm run verify` para validar o catálogo. Para categorias, trilhas ou desafios, rode `npm run seed` para atualizar o banco local.
+
 ## Adicionando um desafio
 
 1. Crie `challenges/<categoria>/<slug>/README.md`:
@@ -229,11 +242,11 @@ Outros comandos: `run` (stdin por pipe, `-i arquivo` ou o 1º teste), `push` (sa
 
 Tradução: crie `README.en.md` com `title`, as mesmas `hints` (mesma quantidade e ordem) e o enunciado em inglês. Palavras que o programa imprime (`sim`, `nao`, `erro`...) não se traduzem.
 
-Categoria nova: adicione em `challenges/categories.yml` (com o bloco `en:`) e crie a pasta.
+Categoria nova: adicione `conteudo/categorias/<id>.yaml` (com o bloco `en:`) e crie a pasta `challenges/<id>/`.
 
-Trilha nova: acrescente um item em `challenges/tracks.yml` (`id`, `title`, `description`, `steps`) e rode `npm run seed`.
+Trilha nova: adicione `conteudo/trilhas/<id>.yaml` (`title`, `description`, `steps`, `order`) e rode `npm run seed`.
 
-Também dá para criar desafios em `/admin → Novo desafio`. Eles ficam só no banco (`sourceDir` nulo) e são editáveis lá. Os de `/challenges` só se editam no git. Se um slug criado pela web aparecer depois em `/challenges`, o seed sobrescreve. `npm run seed -- --prune` apaga desafios que sumiram do disco, junto com o progresso deles.
+O painel `/admin` não edita mais desafios. Desafios legados que só existem no banco ficam lá até serem migrados manualmente. `npm run seed -- --prune` apaga desafios versionados que sumiram do disco, junto com o progresso deles.
 
 ## Editor
 
@@ -271,7 +284,7 @@ Textos do portal (mural de novidades e "Você sabia?") ficam em `src/lib/site-co
 
 - [x] **Fase 1:** layout retrô, lista por categoria, página do desafio com editor Vim, execução C/C++/Rust com testes stdin/stdout, seed de `/challenges`. Também entraram o preview PPM e o canvas GLSL, necessários para os desafios de exemplo.
 - [x] **Fase 2:** login (usuário/senha ou GitHub) e convites, progresso e rascunhos no banco, painel admin, Hall of Fame com pontos, solução liberada pelo servidor.
-- [x] **Fase 3:** trilhas (`challenges/tracks.yml`), guestbook, comentários com spoiler, medalhas, soluções dos outros jogadores.
+- [x] **Fase 3:** trilhas (`conteudo/trilhas/`), guestbook, comentários com spoiler, medalhas, soluções dos outros jogadores.
 - [x] **Fase 4:** C/C++ com raylib/SDL2 via Emscripten (WASM) no canvas. Removida no motor novo; os desafios estão em `arquivo/`.
 - [x] **Fase 5:** torneio: desafio do dia com bônus, sequências, recordes (menor código, mais rápido), perfil público e feed RSS. Design em [docs/fase-5.md](docs/fase-5.md).
 - [x] **Fase 6:** CLI `korin` no estilo LeetCode (pick/test/submit do terminal), tokens de API, categoria "LeetCode" com link para os originais e trilha "Maratona de entrevista". Design em [docs/fase-6.md](docs/fase-6.md).

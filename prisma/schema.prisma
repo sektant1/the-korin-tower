@@ -167,7 +167,7 @@ model Draft {
 // ---- Fase 3: trilhas, guestbook, comentários e soluções dos jogadores
 
 model Track {
-  id           String @id // slug, vem de challenges/tracks.yml
+  id           String @id // slug, vem de conteudo/trilhas/
   title        String
   description  String
   steps        Json // string[]: slugs dos desafios, na ordem

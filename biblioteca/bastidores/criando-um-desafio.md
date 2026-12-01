@@ -16,7 +16,7 @@ The example in this guide is a new challenge, "Sum of evens", built from scratch
 
 ## 1. Create the folder
 
-The folder goes in `challenges/<category>/<slug>/`. The category must exist in `challenges/categories.yml`, and the slug (folder name) becomes the URL: `/desafio/soma-dos-pares`.
+The folder goes in `challenges/<category>/<slug>/`. The category must exist in `conteudo/categorias/`, and the slug (folder name) becomes the URL: `/desafio/soma-dos-pares`. Run `npm run dev` and open `/keystatic` → **Desafios** (or **Desafios em inglês**) to edit the READMEs. Use `<category>/<slug>` as the entry path. Write the templates, drivers, solutions and tests in your code editor.
 
 ```
 challenges/algoritmos/soma-dos-pares/
@@ -107,7 +107,7 @@ Add up every even number in a list.
 - `NOTES.en.md` translates `NOTES.md`, the same way.
 - A challenge without `README.en.md` shows up in Portuguese for everyone. `npm run verify` lists the ones still missing a translation.
 
-The category (`categories.yml`) and the tracks (`tracks.yml`) get an `en:` block with `name`/`title` and `description`.
+Category files (`conteudo/categorias/`) and track files (`conteudo/trilhas/`) get an `en:` block with `name`/`title` and `description`.
 
 ## 4. Templates: just the starting point
 
@@ -216,7 +216,7 @@ npm run dev                        # open /desafio/soma-dos-pares
 
 `verify` needs `gcc`, `g++`, `rustc` and `python3` on the machine. It checks the README structure (including `README.en.md`), compiles each solution and runs every test. In CI it runs before every deploy: a broken challenge never reaches the site.
 
-To add it to a track, append the slug to `steps` of an item in `challenges/tracks.yml`.
+To add it to a track, append the slug (without the category) to `steps` in the track's `conteudo/trilhas/<id>.yaml` file or edit **Trilhas** in Keystatic.
 
 ## Checklist
 

@@ -20,11 +20,11 @@ saíram do site e do banco (`npm run seed -- --prune`).
 | `grafica-3d/xadrez-giratorio` | shader (GLSL) | grafica-3d |
 
 Para trazer um de volta: mova a pasta para `challenges/<categoria>/`, recrie a
-categoria em `challenges/categories.yml` se for o caso, e reimplemente o tipo
+categoria em `conteudo/categorias/` se for o caso, e reimplemente o tipo
 (`kind`) no loader e no motor. O código do pipeline antigo está no histórico do
 git, antes do commit que removeu o Emception.
 
-### Trilha removida (`challenges/tracks.yml`)
+### Trilha removida (`conteudo/trilhas/`)
 
 ```yaml
 - id: do-pixel-ao-ray-marching
@@ -38,7 +38,7 @@ git, antes do commit que removeu o Emception.
     - raymarching-sdf
 ```
 
-### Categoria removida (`challenges/categories.yml`)
+### Categoria removida (`conteudo/categorias/`)
 
 ```yaml
 - id: gamedev

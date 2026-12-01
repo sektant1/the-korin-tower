@@ -8,11 +8,8 @@ import { PAGE_SCENES } from "@/lib/scenes";
 
 export const metadata: Metadata = { title: "Admin", robots: { index: false } };
 
-type Props = { searchParams: Promise<{ salvo?: string }> };
-
-export default async function AdminPage({ searchParams }: Props) {
+export default async function AdminPage() {
   const me = await requireAdmin();
-  const { salvo } = await searchParams;
   const [invites, users, points, challenges] = await Promise.all([
     prisma.invite.findMany({ orderBy: { createdAt: "desc" }, include: { usedBy: { select: { username: true } }, createdBy: { select: { username: true } } } }),
     prisma.user.findMany({ orderBy: { createdAt: "asc" }, select: { id: true, username: true, isAdmin: true, githubId: true, createdAt: true } }),
@@ -32,11 +29,6 @@ export default async function AdminPage({ searchParams }: Props) {
       <PageBanner
         title="PAINEL DO MESTRE KARIN"
         image={PAGE_SCENES.admin} lead="Convites e desafios." />
-      {salvo && (
-        <p className="pass center" role="status">
-          [OK] Desafio <Link href={`/desafio/${salvo}`}>{salvo}</Link> salvo.
-        </p>
-      )}
 
       <Window title={`Convites (${open.length} disponíveis)`}>
         <form action={createInviteAction} className="admin-inline">
@@ -167,14 +159,9 @@ export default async function AdminPage({ searchParams }: Props) {
       </Window>
 
       <Window title={`Desafios (${challenges.length})`}>
-        <p>
-          <Link href="/admin/desafios/novo" className="btn98 primary">
-            + Novo desafio
-          </Link>
-        </p>
         <p className="dim small">
-          Desafios de <code>/challenges</code> são editados no repositório (<code>npm run seed</code> importa). Os criados aqui ficam só no banco
-          e podem ser editados nesta página. Se um slug criado aqui aparecer depois em <code>/challenges</code>, o seed sobrescreve.
+          Para editar os enunciados, rode <code>npm run dev</code> no repositório e abra <code>/keystatic</code>.
+          Templates, soluções e testes ficam em <code>challenges/</code>. Rode <code>npm run seed</code> para importar as alterações.
         </p>
         <div className="table-scroll"><table className="table98">
           <thead>
@@ -199,9 +186,7 @@ export default async function AdminPage({ searchParams }: Props) {
                   {c.sourceDir ? (
                     <code className="small">{c.sourceDir}</code>
                   ) : (
-                    <Link href={`/admin/desafios/${c.slug}`} className="btn98 small">
-                      Editar
-                    </Link>
+                    <span className="dim small">Só no banco (legado)</span>
                   )}
                 </td>
               </tr>

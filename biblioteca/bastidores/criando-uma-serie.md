@@ -1,6 +1,6 @@
 ---
 title: Creating a series
-description: From series.yml to the last post, step by step, with a three-part example.
+description: From a series entry in the catalog to the last post, with a three-part example.
 kind: tutorial
 series: bastidores
 part: 3
@@ -14,34 +14,31 @@ A series groups posts that should be read in order. Readers see the list of part
 
 The example here is a three-part series called "Pointers by hand".
 
-## 1. Declare the series in series.yml
+## 1. Create the series
 
-Every series starts in `biblioteca/series.yml`. Add an item to the file:
+Run `npm run dev` and open `/keystatic` → **Séries**. For this example, use `pointers-by-hand` as the slug. To edit by hand, create the same file under `conteudo/series/`:
 
-```yaml {% title="biblioteca/series.yml" %}
-- id: bastidores
-  title: Bastidores da Biblioteca
-  description: Como escrever e publicar posts na Biblioteca.
-
-- id: pointers-by-hand
-  title: Ponteiros na unha
-  description: De endereço de memória a linked list genérica, em C.
-  scene: 6
-  en:
-    title: Pointers by hand
-    description: From memory addresses to a generic linked list, in C.
+```yaml {% title="conteudo/series/pointers-by-hand.yaml" %}
+title: Ponteiros na unha
+description: De endereço de memória a linked list genérica, em C.
+order: 2
+scene: 6
+en:
+  title: Pointers by hand
+  description: From memory addresses to a generic linked list, in C.
 ```
 
 | Field | Required | What it does |
 | --- | --- | --- |
-| `id` | yes | The identifier used in the posts and in the URL (`/biblioteca/serie/pointers-by-hand`). Lowercase letters, numbers and hyphens only. |
+| Filename | yes | The identifier used in posts and in the URL (`/biblioteca/serie/pointers-by-hand`). Lowercase letters, numbers and hyphens only. |
+| `order` | yes | The position in the series index. |
 | `title` | yes | The name shown in the index, on the series page and at the top of each part. |
 | `description` | no | One or two sentences about what the series covers. |
 | `scene` | no | Banner image, from 1 to 8 (the same as the floors). Without it, the site picks a fixed one from the `id`. |
 | `en` | no | `title` and `description` for readers browsing in English. |
 
 {% callout type="note" title="The file order is the site order" %}
-Series show up in the index in the same order as in `series.yml`, and the volume number (VOL.01, VOL.02...) comes from that position. To feature a new series, put it at the top.
+Series show up in the index in ascending `order`. The volume number (VOL.01, VOL.02...) comes from that position.
 {% /callout %}
 
 {% callout type="warning" title="Don't change the id after publishing" %}
@@ -69,7 +66,6 @@ It's not required. It just keeps the repository tidy, with one folder per series
 
 ```text {% title="biblioteca/" %}
 biblioteca/
-├── series.yml
 └── pointers-by-hand/
     ├── what-is-a-pointer.md
     ├── pointer-arithmetic.md
@@ -124,7 +120,7 @@ challenges: [linked-list-generica]
 ---
 ```
 
-- `series` must be exactly the `id` from `series.yml`.
+- `series` must match the series filename without `.yaml`.
 - `part` sets the order. The numbers don't have to be consecutive: `10`, `20`, `30` works and leaves room to slot in a part without renumbering the others. The site always shows "part 1, 2, 3" in order.
 - A series can mix kinds: a tutorial followed by a reference, for example.
 
@@ -132,14 +128,14 @@ challenges: [linked-list-generica]
 
 ```sh
 npm run dev   # open /biblioteca/serie/pointers-by-hand
-npm test      # validates series.yml and every post
+npm test      # validates conteudo/series and every post
 ```
 
 `npm test` reports the most common mistakes with the file name (the messages are in Portuguese):
 
 | Message | Cause |
 | --- | --- |
-| `série 'x' não está em series.yml` | A typo in `series:`, or the series was never declared. |
+| `série 'x' não está em conteudo/series` | A typo in `series:`, or the series was never declared. |
 | `série 'x' tem duas partes 2` | Two posts with the same `part`. |
 | `'part' deve ser um inteiro >= 1` | `part: 0`, `part: 1.5` or `part: two`. |
 | `'scene' vai de 1 a 8` | A scene outside the list. |
@@ -165,6 +161,6 @@ To insert a part in the middle, use an in-between number (`part: 15` between `10
 
 To take a post out of the series, delete the `series` and `part` lines. It stays live as a standalone post.
 
-To end the series, delete its item from `series.yml` and the `series`/`part` lines from the posts. If any post still points to the series, `npm test` tells you.
+To remove a series, delete its catalog file and clear `series` and `part` from its posts. If any post still points to the series, `npm test` tells you.
 
 For the other frontmatter fields, see [Writing a post](doc:escrevendo-um-post). What you can use inside the text is in the [Markdown reference](doc:referencia-do-markdown).
