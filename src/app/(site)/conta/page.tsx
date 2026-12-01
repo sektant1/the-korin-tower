@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { logout } from "@/app/entrar/actions";
+import { logout } from "@/app/(site)/entrar/actions";
 import { PageBanner, Window } from "@/components/Retro";
 import { githubConfig } from "@/lib/auth/github";
 import { getCurrentUser } from "@/lib/auth/session";
