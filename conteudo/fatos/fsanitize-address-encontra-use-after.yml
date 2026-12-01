@@ -1,0 +1,2 @@
+pt: "`-fsanitize=address` encontra use-after-free e buffer overflow em tempo de execução, com uma pilha bonitinha."
+en: "`-fsanitize=address` catches use-after-free and buffer overflows at runtime, with a nice stack trace."

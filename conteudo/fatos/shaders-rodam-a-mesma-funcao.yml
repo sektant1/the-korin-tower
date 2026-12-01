@@ -1,0 +1,2 @@
+pt: Shaders rodam a mesma função para cada pixel, em paralelo, sem saber o que os vizinhos estão fazendo.
+en: Shaders run the same function for every pixel, in parallel, with no idea what their neighbors are doing.

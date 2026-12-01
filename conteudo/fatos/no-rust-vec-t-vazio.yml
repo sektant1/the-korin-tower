@@ -1,0 +1,2 @@
+pt: "No Rust, `Vec<T>` vazio não aloca nada: o ponteiro é `NonNull::dangling()`."
+en: "In Rust, an empty `Vec<T>` allocates nothing: its pointer is `NonNull::dangling()`."

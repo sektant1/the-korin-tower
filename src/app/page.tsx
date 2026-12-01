@@ -11,20 +11,23 @@ import { latestChallenges } from "@/lib/challenges";
 import { getDaily } from "@/lib/daily";
 import { renderConteudo } from "@/lib/render";
 import { listTracks } from "@/lib/tracks";
-import { FACTS, NEWS } from "@/lib/site-content";
+import { getFatos, getMural } from "@/lib/editorial-server";
 import { getLocale, getTranslations } from "next-intl/server";
 import { formatDay } from "@/lib/biblioteca/kinds";
 
 export default async function Home() {
-  const [latest, daily, tracks, { mascot }, locale, t] = await Promise.all([
+  const [latest, daily, tracks, { mascot }, locale, t, mural, fatos] = await Promise.all([
     latestChallenges(3),
     getDaily(),
     listTracks(),
     getFanart(),
     getLocale(),
     getTranslations("home"),
+    getMural(),
+    getFatos(),
   ]);
-  const { html: fact } = await renderConteudo(FACTS[Math.floor(Math.random() * FACTS.length)][locale], { mode: { kind: "enunciado" }, locale });
+  const source = fatos[Math.floor(Math.random() * fatos.length)]?.[locale];
+  const fact = source ? (await renderConteudo(source, { mode: { kind: "enunciado" }, locale })).html : null;
 
   return (
     <>
@@ -58,16 +61,16 @@ export default async function Home() {
 
       <BallDivider />
 
-      <Window title={t("factWindow")} className="fact-window">
+      {fact && <Window title={t("factWindow")} className="fact-window">
         <div className="fact markdown" dangerouslySetInnerHTML={{ __html: fact }} />
-      </Window>
+      </Window>}
 
       {/* Mapa e mural lado a lado, com a mesma altura: o mapa define a linha e o mural rola por dentro. */}
       <div className="home-grid">
         <div className="home-news">
           <Window title={t("newsWindow")} className="news-window">
             <ul className="news">
-              {NEWS.map((n, k) => (
+              {mural.map((n, k) => (
                 <li key={k}>
                   <p className="news-head">
                     <span className="news-date">{formatDay(n.date, locale)}</span>

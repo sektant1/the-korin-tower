@@ -1,0 +1,2 @@
+pt: "`malloc` quase nunca pede memória ao sistema a cada chamada: ele reaproveita blocos e só às vezes chama `brk`/`mmap`."
+en: "`malloc` almost never asks the OS for memory on every call: it reuses blocks and only occasionally calls `brk`/`mmap`."

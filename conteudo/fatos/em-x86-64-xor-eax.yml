@@ -1,0 +1,2 @@
+pt: Em x86-64, `xor eax, eax` é o jeito mais curto de zerar um registrador, e ainda zera os 32 bits de cima de `rax`.
+en: On x86-64, `xor eax, eax` is the shortest way to zero a register, and it clears the upper 32 bits of `rax` too.

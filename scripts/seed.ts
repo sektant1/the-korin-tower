@@ -3,11 +3,15 @@
 //   npm run seed -- --prune -> também apaga desafios que sumiram de /challenges
 import "dotenv/config";
 import { loadAll } from "@/lib/challenge-loader";
+import { loadEditorial } from "@/lib/editorial-load";
+import { loadLibrary } from "@/lib/biblioteca/load";
 import { prisma } from "@/lib/db";
 
 async function main() {
   const prune = process.argv.includes("--prune");
   const { andares, categories, challenges, tracks, errors } = await loadAll(process.cwd());
+  await loadEditorial(process.cwd());
+  await loadLibrary();
   if (errors.length) {
     console.error("❌ Erros em /challenges:\n" + errors.map((e) => "  - " + e).join("\n"));
     process.exit(1);
@@ -49,7 +53,7 @@ async function main() {
     process.exit(1);
   }
 
-  // Trilhas espelham tracks.yml: as que saíram do arquivo somem do banco.
+  // Trilhas espelham conteudo/trilhas: as removidas somem do banco.
   for (const t of tracks) await prisma.track.upsert({ where: { id: t.id }, create: t, update: t });
   await prisma.track.deleteMany({ where: { id: { notIn: tracks.map((t) => t.id) } } });
 
@@ -66,7 +70,7 @@ async function main() {
       console.warn(`⚠ no banco mas não em /challenges: ${orphans.map((o) => o.slug).join(", ")} (use --prune para remover)`);
     }
   }
-  // Categorias que saíram de categories.yml: com --prune somem, se ficaram vazias
+  // Categorias que saíram de conteudo/categorias: com --prune somem, se ficaram vazias
   // (um desafio criado no painel admin segura a categoria dele).
   const goneCats = await prisma.category.findMany({
     where: { id: { notIn: categories.map((c) => c.id) } },
@@ -78,7 +82,7 @@ async function main() {
       await prisma.category.deleteMany({ where: { id: { in: empty } } });
       console.log(`🗑  categorias removidas: ${empty.join(", ")}`);
     } else if (!prune) {
-      console.warn(`⚠ categorias no banco mas não em categories.yml: ${goneCats.map((c) => c.id).join(", ")} (use --prune para remover as vazias)`);
+      console.warn(`⚠ categorias no banco mas não em conteudo/categorias: ${goneCats.map((c) => c.id).join(", ")} (use --prune para remover as vazias)`);
     }
   }
   console.log(`\n${challenges.length} desafio(s), ${categories.length} categoria(s), ${tracks.length} trilha(s) importados.`);

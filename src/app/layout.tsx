@@ -26,7 +26,7 @@ import { Gif } from "@/components/Gif";
 import { MobileMenu } from "@/components/MobileMenu";
 import { GIFS } from "@/lib/gifs";
 import { ButtonWall, Difficulty, BallDivider } from "@/components/Retro";
-import { NEWS } from "@/lib/site-content";
+import { getMural } from "@/lib/editorial-server";
 import { formatDay } from "@/lib/biblioteca/kinds";
 import { getDaily } from "@/lib/daily";
 import { getProgressSummary, hallOfFame } from "@/lib/progress";
@@ -108,7 +108,7 @@ export default async function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const [tower, fanart, account, daily, top, locale, t, tn] = await Promise.all([
+  const [tower, fanart, account, daily, top, locale, t, tn, mural] = await Promise.all([
     getTowerData(),
     getFanart(),
     loadAccount(),
@@ -117,6 +117,7 @@ export default async function RootLayout({
     getLocale(),
     getTranslations("layout"),
     getTranslations("nav"),
+    getMural(),
   ]);
   const menu = [
     ...MENU.map((m) => ({ href: m.href, label: tn(m.key) })),
@@ -347,7 +348,7 @@ export default async function RootLayout({
                 ]}
               />
               <p className="best-viewed">
-                {t("updatedOn", { date: NEWS[0] ? formatDay(NEWS[0].date, locale) : "" })} // Best viewed in Netscape
+                {t("updatedOn", { date: mural[0] ? formatDay(mural[0].date, locale) : "" })} // Best viewed in Netscape
                 Navigator 4.0 at 800x600 // © 1998–{new Date().getFullYear()}{" "}
                 The Korin Tower //{" "}
                 <Link href="/sobre#botao">{t("linkHere")}</Link> //{" "}

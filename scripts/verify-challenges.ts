@@ -6,12 +6,16 @@
 //   npm run verify -- fizzbuzz    -> só os slugs indicados
 import "dotenv/config";
 import { loadAll } from "@/lib/challenge-loader";
+import { loadEditorial } from "@/lib/editorial-load";
+import { loadLibrary } from "@/lib/biblioteca/load";
 import { createCodeRunner, perTestLimit, withHarness } from "@/lib/runner/code-runner";
 import { LocalEngine } from "./local-engine";
 
 async function main() {
   const only = process.argv.slice(2).filter((a) => !a.startsWith("-"));
   const { challenges, errors } = await loadAll(process.cwd());
+  await loadEditorial(process.cwd());
+  await loadLibrary();
   if (errors.length) {
     console.error("❌ Erros de estrutura:\n" + errors.map((e) => "  - " + e).join("\n"));
     process.exit(1);
