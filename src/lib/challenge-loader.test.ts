@@ -24,6 +24,11 @@ test("floor independe da difficulty", () => {
   assert.equal(meta.difficulty, 1);
 });
 
+test("checker aceita o formato condicional do Keystatic", () => {
+  const checker = { discriminant: "ppm", value: { tolerance: 2, maxBadRatio: 0.01 } };
+  assert.deepEqual(parseMeta(fm({ checker }), "desafio", ctx, defaults).checker, { type: "ppm", ...checker.value });
+});
+
 /** Desafio mínimo válido num diretório temporário, com `body` no corpo do README. */
 function fixture(body: string, extra: Record<string, string> = {}, hints: string[] = []) {
   const root = mkdtempSync(path.join(tmpdir(), "desafio-"));

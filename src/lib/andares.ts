@@ -1,4 +1,4 @@
-// Registro de Andares: cada andar da Torre é um arquivo em conteudo/andares/<slug>.yml.
+// Registro de Andares: cada andar da Torre é um arquivo em conteudo/andares/.
 // Este módulo só valida e descreve (puro, sem disco, seguro no navegador); quem lê os
 // arquivos é andares-load.ts. O número do andar é a posição pela `ordem` (1..N).
 import YAML from "yaml";
@@ -47,9 +47,9 @@ export function parseAndares(files: { file: string; raw: string }[]): Andar[] {
       throw new AndarError(`${where}: 'imagem' deve ser um caminho em /andares/ (arquivo em public/andares/)`);
     }
     let en: Andar["en"] = null;
-    if (d.en !== undefined && d.en !== null) {
-      if (typeof d.en.nome !== "string" || !d.en.nome.trim()) throw new AndarError(`${where}: 'en' precisa de 'nome'`);
-      en = { nome: d.en.nome.trim() };
+    if (d.en != null) {
+      if (typeof d.en.nome !== "string") throw new AndarError(`${where}: 'en' precisa de 'nome'`);
+      if (d.en.nome.trim()) en = { nome: d.en.nome.trim() };
     }
     if (d.emObras !== undefined && d.emObras !== null && typeof d.emObras !== "boolean") {
       throw new AndarError(`${where}: 'emObras' deve ser true ou false`);

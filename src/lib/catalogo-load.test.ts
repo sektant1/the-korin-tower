@@ -3,7 +3,7 @@ import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import test, { type TestContext } from "node:test";
-import { loadAll, loadCategories } from "./challenge-loader";
+import { loadAll, loadCategories, loadTracks } from "./challenge-loader";
 import { readYamlDir } from "./catalogo-load";
 
 async function fixture(t: TestContext, dir: string, files: Record<string, string>) {
@@ -30,14 +30,25 @@ test("categoria com nome em inglês vazio não tem tradução", async (t) => {
   assert.equal(category.translations.en, undefined);
 });
 
-test("categorias reais mantêm a ordem do menu", async () => {
-  assert.deepEqual((await loadCategories(process.cwd())).map(({ id }) => id),
-    ["c", "cpp", "rust", "grafica-3d", "sistemas", "algoritmos", "leetcode"]);
+test("a ordem das categorias não depende do nome do arquivo", async (t) => {
+  const root = await fixture(t, "conteudo/categorias", {
+    "a.yaml": "name: A\norder: 2",
+    "b.yaml": "name: B\norder: 1",
+  });
+  assert.deepEqual((await loadCategories(root)).map(({ id }) => id), ["b", "a"]);
 });
 
-test("trilhas reais mantêm a ordem do menu", async () => {
-  const { tracks, errors } = await loadAll(process.cwd());
+test("a ordem das trilhas não depende do nome do arquivo", async (t) => {
+  const root = await fixture(t, "conteudo/trilhas", {
+    "a.yaml": "title: A\norder: 2\nsteps: [x]",
+    "b.yaml": "title: B\norder: 1\nsteps: [x]",
+  });
+  const { tracks, errors } = await loadTracks(root, new Map([["x", "stdio"]]));
   assert.deepEqual(errors, []);
-  assert.deepEqual(tracks.map(({ id }) => id), ["primeiros-passos-em-c", "estruturas-na-unha", "algoritmos-classicos",
-    "por-dentro-da-maquina", "escreva-seu-malloc", "maratona-de-entrevista"]);
+  assert.deepEqual(tracks.map(({ id }) => id), ["b", "a"]);
+});
+
+test("o catálogo do repositório é válido", async () => {
+  const { errors } = await loadAll(process.cwd());
+  assert.deepEqual(errors, []);
 });

@@ -20,7 +20,7 @@ function checkMarkdoc(body: string, where: string) {
 
 // Cenários são os andares do Registro (conteudo/andares): `total` é quantos existem.
 
-/** Cenário de uma série: `scene` do series.yml, senão um sorteio estável pelo id. */
+/** Cenário de uma série: `scene` do arquivo em conteudo/series, senão um sorteio estável pelo id. */
 export const seriesScene = (s: Pick<Series, "id" | "scene">, total: number) => s.scene ?? pickScene(s.id, total);
 
 /**
@@ -71,7 +71,7 @@ export interface Series {
   order: number;
   /** cenário do banner da série e das partes (1..8); null = sorteio estável pelo id */
   scene: number | null;
-  /** `en: { title, description }` do series.yml */
+  /** `en: { title, description }` do arquivo da série */
   translations: Partial<Record<"en", { title: string; description: string }>>;
 }
 
@@ -117,7 +117,7 @@ function toDay(v: unknown, where: string, field: string): string {
 }
 
 function strList(v: unknown, where: string, field: string): string[] {
-  if (v === undefined || v === null) return [];
+  if (blank(v)) return [];
   if (typeof v === "string") return [v];
   if (!Array.isArray(v) || v.some((x) => typeof x !== "string")) throw new DocError(`${where}: '${field}' deve ser uma lista de textos`);
   return v as string[];
@@ -144,20 +144,20 @@ export function parseDoc(raw: string, file: string): Doc {
   const where = `biblioteca/${file}`;
   const { data, content } = matter(raw.replace(/\r\n/g, "\n"));
   const base = file.split("/").pop()!.replace(/\.md$/, "");
-  const slug = typeof data.slug === "string" ? data.slug : base === "index" ? file.split("/").slice(-2, -1)[0] : base;
+  const slug = typeof data.slug === "string" && data.slug ? data.slug : base === "index" ? file.split("/").slice(-2, -1)[0] : base;
   if (!slug || !DOC_SLUG_RE.test(slug)) throw new DocError(`${where}: slug '${slug}' inválido (use minúsculas, números e hífens)`);
   if (typeof data.title !== "string" || !data.title.trim()) throw new DocError(`${where}: falta 'title'`);
   const kind = data.kind ?? "artigo";
   if (!isDocKind(kind)) throw new DocError(`${where}: 'kind' deve ser ${Object.keys(DOC_KINDS).join(", ")}`);
   if (data.date === undefined) throw new DocError(`${where}: falta 'date'`);
-  const series = data.series === undefined || data.series === null ? null : String(data.series);
+  const series = blank(data.series) ? null : String(data.series);
   if (series !== null && !DOC_SLUG_RE.test(series)) throw new DocError(`${where}: 'series' deve ser o id de uma série`);
-  const part = data.part === undefined || data.part === null ? null : Number(data.part);
+  const part = blank(data.part) ? null : Number(data.part);
   if (part !== null && (!Number.isInteger(part) || part < 1)) throw new DocError(`${where}: 'part' deve ser um inteiro >= 1`);
-  const level = data.level === undefined || data.level === null ? null : Number(data.level);
+  const level = blank(data.level) ? null : Number(data.level);
   if (level !== null && (!Number.isInteger(level) || level < 1 || level > 5)) throw new DocError(`${where}: 'level' vai de 1 a 5`);
 
-  const scene = data.scene === undefined || data.scene === null ? null : Number(data.scene);
+  const scene = blank(data.scene) ? null : Number(data.scene);
   if (scene !== null && (!Number.isInteger(scene) || scene < 1)) throw new DocError(`${where}: 'scene' deve ser o número de um andar (>= 1)`);
 
   const body = content.replace(/^\s+/, "");
@@ -171,7 +171,7 @@ export function parseDoc(raw: string, file: string): Doc {
     part,
     tags: strList(data.tags, where, "tags").map((t) => t.toLowerCase()),
     date: toDay(data.date, where, "date"),
-    updated: data.updated === undefined || data.updated === null ? null : toDay(data.updated, where, "updated"),
+    updated: blank(data.updated) ? null : toDay(data.updated, where, "updated"),
     challenges: strList(data.challenges, where, "challenges"),
     level,
     scene,
@@ -200,7 +200,7 @@ export function checkLibrary(docs: Doc[], series: Series[], total: number): void
     if (d.scene !== null && d.scene > total) throw new DocError(`biblioteca/${d.file}: 'scene' vai de 1 a ${total} (os andares de conteudo/andares)`);
   }
   for (const s of series) {
-    if (s.scene !== null && s.scene > total) throw new DocError(`conteudo/series/${s.id}.yml: 'scene' vai de 1 a ${total} (os andares de conteudo/andares)`);
+    if (s.scene !== null && s.scene > total) throw new DocError(`conteudo/series (${s.id}): 'scene' vai de 1 a ${total} (os andares de conteudo/andares)`);
   }
   const seen = new Map<string, string>();
   for (const d of docs) {

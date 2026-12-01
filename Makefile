@@ -52,7 +52,7 @@ invite: ## Gera o convite do primeiro admin
 # ---- Desenvolvimento ---------------------------------------------------------
 
 dev: db-up ## Sobe o banco e o Next em modo dev (PORT=3000)
-	npx next dev -p $(PORT)
+	npm run dev -- -p $(PORT)
 
 build: ## Build de produção
 	npm run build

@@ -5,9 +5,10 @@ floor: 3
 tags: [ray-tracing, ppm, vetores, geometria]
 languages: [c, cpp, rust, python]
 checker:
-  type: ppm
-  tolerance: 2
-  maxBadRatio: 0.01
+  discriminant: ppm
+  value:
+    tolerance: 2
+    maxBadRatio: 0.01
 timeLimitMs: 3000
 memoryLimitMb: 128
 order: 1

@@ -1,0 +1,46 @@
+html.kui-theme:has([data-korin-editor]),
+[data-korin-editor] .kui-theme {
+  color-scheme: light dark;
+  --korin-editor-panel: light-dark(#f4eefb, #201738);
+  --korin-editor-deep: light-dark(#e5dbf3, #140a26);
+  --korin-editor-text: light-dark(#201738, #ece6f4);
+  --korin-editor-muted: light-dark(#57426e, #c3b8d6);
+  --korin-editor-accent: light-dark(#502687, #ffd21f);
+  --korin-editor-border: light-dark(#8670aa, #8a76c4);
+  --kui-color-background-canvas: var(--korin-editor-deep);
+  --kui-color-background-surface: var(--korin-editor-panel);
+  --kui-color-background-surface-secondary: var(--korin-editor-deep);
+  --kui-color-foreground-neutral: var(--korin-editor-text);
+  --kui-color-foreground-neutral-emphasis: var(--korin-editor-text);
+  --kui-color-foreground-neutral-secondary: var(--korin-editor-muted);
+  --kui-color-foreground-neutral-tertiary: var(--korin-editor-muted);
+  --kui-color-foreground-accent: var(--korin-editor-accent);
+  --kui-color-border-neutral: var(--korin-editor-border);
+  --kui-color-border-muted: var(--korin-editor-border);
+  --kui-color-alias-focus-ring: var(--korin-editor-accent);
+  --kui-typography-font-family-base: Verdana, Tahoma, sans-serif;
+  --kui-typography-font-family-monospace: Consolas, "DejaVu Sans Mono", monospace;
+  --kui-size-radius-xsmall: 0;
+  --kui-size-radius-small: 0;
+  --kui-size-radius-medium: 0;
+  --kui-size-radius-large: 0;
+  --kui-size-radius-xlarge: 0;
+  --kui-size-shadow-small: none;
+  --kui-size-shadow-medium: none;
+  --kui-size-shadow-large: none;
+
+  &.kui-scheme--light { color-scheme: light; }
+  &.kui-scheme--dark { color-scheme: dark; }
+}
+
+[data-korin-editor] :where(h1, h2) {
+  font-family: var(--font-pixel), monospace;
+  line-height: 1.6;
+}
+
+[data-korin-editor] :is(button, [role="button"])[class]:not([disabled], [aria-disabled="true"]) {
+  border: 2px outset var(--korin-editor-border);
+  border-radius: 0;
+
+  &:active { border-style: inset; }
+}

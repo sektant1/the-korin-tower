@@ -14,8 +14,8 @@ export async function readYamlDir(repoRoot: string, dir: string) {
     if (error.code === "ENOENT") return [];
     throw error;
   });
-  const items = await Promise.all(entries.filter((entry) => entry.isFile() && entry.name.endsWith(".yml")).map(async (entry) => {
-    const id = entry.name.slice(0, -4);
+  const items = await Promise.all(entries.filter((entry) => entry.isFile() && /\.ya?ml$/.test(entry.name)).map(async (entry) => {
+    const id = entry.name.replace(/\.ya?ml$/, "");
     const file = path.join(dir, entry.name);
     if (!SLUG_RE.test(id)) throw new Error(`${file}: slug inválido '${id}'`);
     let data: unknown;
@@ -27,14 +27,20 @@ export async function readYamlDir(repoRoot: string, dir: string) {
     if (!data || typeof data !== "object" || Array.isArray(data)) throw new Error(`${file}: esperado um objeto YAML`);
     return { id, file, data: data as Record<string, unknown> };
   }));
+  const ids = new Set<string>();
+  for (const item of items) {
+    if (ids.has(item.id)) throw new Error(`${item.file}: id repetido '${item.id}'`);
+    ids.add(item.id);
+  }
   return items.sort((a, b) => catalogOrder(a.data) - catalogOrder(b.data) || a.id.localeCompare(b.id));
 }
 
 export function readTranslation(en: unknown, field: "name" | "title", file: string) {
   if (blank(en)) return undefined;
+  if (!en || typeof en !== "object" || Array.isArray(en)) throw new Error(`${file}: 'en' precisa de '${field}'`);
   const value = en as Record<string, unknown>;
   const title = value[field];
-  if (blank(title) && blank(value.description) && (title === "" || title === null || Object.keys(value).length === 0)) return undefined;
+  if (blank(title) && blank(value.description)) return undefined;
   if (typeof title !== "string" || !title.trim()) throw new Error(`${file}: 'en' precisa de '${field}'`);
   return { title: title.trim(), description: String(value.description ?? "").trim() };
 }

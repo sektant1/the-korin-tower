@@ -1,5 +1,5 @@
 // Lê o diretório /challenges (fonte de verdade versionada no git).
-// Usado pelo seed e pelo verificador. `parseMeta` também valida desafios criados no painel admin.
+// Usado pelo seed e pelo verificador.
 import { existsSync } from "node:fs";
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
@@ -104,11 +104,20 @@ async function loadChallengeEn(dir: string, where: string, ptHints: string[]): P
 }
 
 function parseChecker(raw: unknown, where: string): Checker {
-  if (raw === undefined || raw === "exact") return { type: "exact" };
+  if (blank(raw) || raw === "exact") return { type: "exact" };
   if (raw === "ppm") return { type: "ppm", tolerance: 2, maxBadRatio: 0.005 };
-  if (typeof raw === "object" && raw && (raw as { type?: string }).type === "ppm") {
-    const r = raw as { tolerance?: number; maxBadRatio?: number };
-    return { type: "ppm", tolerance: r.tolerance ?? 2, maxBadRatio: r.maxBadRatio ?? 0.005 };
+  if (typeof raw === "object" && raw) {
+    const checker = raw as { type?: string; discriminant?: string; value?: unknown };
+    if (checker.discriminant === "exact") return { type: "exact" };
+    if (checker.type === "ppm" || checker.discriminant === "ppm") {
+      const value = (checker.discriminant === "ppm" ? checker.value : raw) as { tolerance?: number; maxBadRatio?: number } | null;
+      const tolerance = value?.tolerance ?? 2;
+      const maxBadRatio = value?.maxBadRatio ?? 0.005;
+      if (Number.isInteger(tolerance) && tolerance >= 0 && tolerance <= 255 &&
+        typeof maxBadRatio === "number" && maxBadRatio >= 0 && maxBadRatio <= 1) {
+        return { type: "ppm", tolerance, maxBadRatio };
+      }
+    }
   }
   throw new ChallengeError(`${where}: checker inválido (use 'exact' ou 'ppm')`);
 }
@@ -140,12 +149,12 @@ async function loadTests(dir: string, hidden: boolean, where: string): Promise<L
 export type ChallengeMeta = Omit<LoadedChallenge, "statement" | "notes" | "templates" | "solutions" | "drivers" | "sourceDir" | "tests" | "translations">;
 
 function positiveInt(raw: unknown, fallback: number, max: number, field: string, where: string): number {
-  const n = raw === undefined || raw === "" ? fallback : Number(raw);
+  const n = blank(raw) ? fallback : Number(raw);
   if (!Number.isInteger(n) || n < 1 || n > max) throw new ChallengeError(`${where}: '${field}' deve ser inteiro de 1 a ${max}`);
   return n;
 }
 
-/** Valida os metadados (frontmatter do README.md ou campos do painel admin). */
+/** Valida o frontmatter do README.md. */
 export function parseMeta(
   fm: Record<string, unknown>,
   where: string,
@@ -153,17 +162,17 @@ export function parseMeta(
   defaults: { slug: string; category: string },
 ): ChallengeMeta {
   const { categories } = ctx;
-  const slug = (fm.slug as string | undefined) ?? defaults.slug;
+  const slug = blank(fm.slug) ? defaults.slug : fm.slug;
   if (typeof slug !== "string" || !SLUG_RE.test(slug)) throw new ChallengeError(`${where}: slug inválido '${slug}'`);
   if (typeof fm.title !== "string" || !fm.title.trim()) throw new ChallengeError(`${where}: 'title' obrigatório`);
-  const category = (fm.category as string | undefined) ?? defaults.category;
-  if (!categories.has(category)) throw new ChallengeError(`${where}: categoria '${category}' não está em conteudo/categorias`);
+  const category = blank(fm.category) ? defaults.category : fm.category;
+  if (typeof category !== "string" || !categories.has(category)) throw new ChallengeError(`${where}: categoria '${category}' não está em conteudo/categorias`);
   const difficulty = Number(fm.difficulty);
   if (!Number.isInteger(difficulty) || difficulty < 1 || difficulty > 5) {
     throw new ChallengeError(`${where}: 'difficulty' deve ser inteiro de 1 a 5`);
   }
   // O andar (Registro de Andares) é independente da dificuldade, que só pesa nos pontos.
-  if (fm.floor === undefined) throw new ChallengeError(`${where}: 'floor' obrigatório (o andar da Torre, de 1 a ${ctx.floors})`);
+  if (blank(fm.floor)) throw new ChallengeError(`${where}: 'floor' obrigatório (o andar da Torre, de 1 a ${ctx.floors})`);
   const floor = positiveInt(fm.floor, 1, ctx.floors, "floor", where);
   const kind = (fm.kind ?? "stdio") as ChallengeKind;
   if (!CHALLENGE_KINDS.includes(kind)) {

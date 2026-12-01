@@ -32,6 +32,13 @@ test("parseDoc: campos completos", () => {
   assert.equal(d.draft, true);
 });
 
+test("post trata campos opcionais vazios do Keystatic como ausentes", () => {
+  const d = parseDoc(doc('title: T\ndate: 2026-11-12\nseries: ""\nscene: null\nchallenges: []'), "t.md");
+  assert.equal(d.series, null);
+  assert.equal(d.scene, null);
+  assert.deepEqual(d.challenges, []);
+});
+
 test("parseDoc: erros de quem escreve", () => {
   assert.throws(() => parseDoc(doc("date: 2026-01-01"), "a.md"), /falta 'title'/);
   assert.throws(() => parseDoc(doc("title: A"), "a.md"), /falta 'date'/);

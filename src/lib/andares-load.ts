@@ -1,4 +1,4 @@
-// Lê conteudo/andares/*.yml do disco. Separado de andares.ts (puro) para seed, verify e servidor.
+// Lê o Registro de Andares do disco. Separado de andares.ts (puro) para seed, verify e servidor.
 import { existsSync } from "node:fs";
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
@@ -17,7 +17,8 @@ export async function loadAndares(repoRoot: string, opts: { checkImages?: boolea
   if (opts.checkImages === false) return andares;
   for (const a of andares) {
     if (!existsSync(path.join(repoRoot, "public", a.imagem))) {
-      throw new AndarError(`conteudo/andares/${a.slug}.yml: imagem public${a.imagem} não existe`);
+      const file = names.find((name) => name.replace(/\.ya?ml$/, "") === a.slug);
+      throw new AndarError(`conteudo/andares/${file}: imagem public${a.imagem} não existe`);
     }
   }
   return andares;
