@@ -1,0 +1,7 @@
+name: LeetCode
+icon: scroll
+description: Os clássicos, em stdin/stdout. O número é o do problema original.
+en:
+  name: LeetCode
+  description: The classics, over stdin/stdout. The number is the original problem's.
+order: 7

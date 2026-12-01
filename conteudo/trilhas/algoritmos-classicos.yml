@@ -1,0 +1,13 @@
+title: Algoritmos clássicos
+description: Os que caem em toda prova e em toda entrevista, do merge sort ao Huffman, com um Sudoku de sobremesa.
+en:
+  title: Classic algorithms
+  description: The ones that show up in every exam and every interview, from merge sort to Huffman, with a Sudoku for dessert.
+steps:
+  - busca-binaria
+  - contando-inversoes
+  - fila-de-prioridade
+  - kmp
+  - huffman
+  - sudoku
+order: 3

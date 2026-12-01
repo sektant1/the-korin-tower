@@ -4,6 +4,7 @@ import { loadLibrary } from "./load";
 import { checkLibrary, countWords, DOC_TRANSLATION_RE, formatDay, DocError, groupSeries, headingsOf, isPublished, meta, parseDoc, parseDocTranslation, parseSeries, recentOrder, sceneOf, seriesScene, translateDoc } from "./parse";
 
 const doc = (front: string, body = "Texto.") => `---\n${front}\n---\n${body}\n`;
+const serie = (id: string, data: Record<string, unknown>) => parseSeries({ id, file: `conteudo/series/${id}.yml`, data });
 
 test("parseDoc: padrões e slug a partir do caminho", () => {
   const d = parseDoc(doc("title: Olá\ndate: 2026-11-12"), "pasta/meu-post.md");
@@ -42,7 +43,7 @@ test("parseDoc: erros de quem escreve", () => {
 });
 
 test("checkLibrary: slug repetido, série inexistente e parte repetida", () => {
-  const series = parseSeries("- id: s1\n  title: Série 1\n");
+  const series = [serie("s1", { title: "Série 1" })];
   const a = parseDoc(doc("title: A\ndate: 2026-01-01\nseries: s1\npart: 1"), "a.md");
   const b = parseDoc(doc("title: B\ndate: 2026-01-01\nseries: s1\npart: 1"), "b.md");
   assert.throws(() => checkLibrary([a, b], series, 8), /duas partes 1/);
@@ -62,9 +63,10 @@ test("publicação, ordem e séries", () => {
   assert.equal(isPublished(futuro, "2026-11-12"), false);
   assert.equal(isPublished(futuro, "2026-12-25"), true);
   assert.deepEqual([p1, p2].sort(recentOrder).map((d) => d.slug), ["p2", "p1"]);
-  const [s] = groupSeries(parseSeries("- id: s\n  title: S\n- id: vazia\n  title: V\n"), [p2, p1]);
+  const vazia = serie("vazia", { title: "V" });
+  const [s] = groupSeries([serie("s", { title: "S" }), vazia], [p2, p1]);
   assert.deepEqual(s.docs.map((d) => d.slug), ["p1", "p2"]);
-  assert.equal(groupSeries(parseSeries("- id: vazia\n  title: V\n"), [p1]).length, 0);
+  assert.equal(groupSeries([vazia], [p1]).length, 0);
 });
 
 test("countWords e headingsOf ignoram código", () => {
@@ -78,8 +80,8 @@ test("sceneOf: frontmatter > série > level > slug, sempre 1..total", () => {
   assert.equal(sceneOf({ ...base, scene: 6, series: "s", level: 2 }, null, 8), 6);
   assert.equal(sceneOf({ ...base, series: "s", level: 2 }, null, 8), seriesScene({ id: "s", scene: null }, 8));
   assert.equal(sceneOf({ ...base, series: "s" }, { id: "s", scene: 7 }, 8), 7);
-  assert.equal(parseSeries("- id: s\n  title: S\n  scene: 4\n")[0].scene, 4);
-  assert.throws(() => parseSeries("- id: s\n  title: S\n  scene: 0\n"), /'scene'/);
+  assert.equal(serie("s", { title: "S", scene: 4 }).scene, 4);
+  assert.throws(() => serie("s", { title: "S", scene: 0 }), /'scene'/);
   assert.equal(sceneOf({ ...base, level: 2 }, null, 8), 2);
   for (const slug of ["a", "b", "ponteiros", "x-y-z"]) {
     const n = sceneOf({ ...base, slug }, null, 3);
@@ -98,8 +100,8 @@ test("checkLibrary: scene acima do número de andares é erro", () => {
   const d = parseDoc(doc("title: A\ndate: 2026-01-01\nscene: 4"), "a.md");
   assert.throws(() => checkLibrary([d], [], 3), /'scene' vai de 1 a 3/);
   checkLibrary([d], [], 4);
-  const s = parseSeries("- id: s\n  title: S\n  scene: 4\n");
-  assert.throws(() => checkLibrary([], s, 3), /'scene' vai de 1 a 3/);
+  const s = serie("s", { title: "S", scene: 4 });
+  assert.throws(() => checkLibrary([], [s], 3), /'scene' vai de 1 a 3/);
 });
 
 
@@ -127,10 +129,10 @@ test("tradução de post: título obrigatório, corpo e descrição substituem o
   assert.ok(!DOC_TRANSLATION_RE.test("bastidores/x.md"));
 });
 
-test("series.yml: bloco en opcional", () => {
-  const [s] = parseSeries("- id: s\n  title: Série\n  en:\n    title: Series\n    description: About\n");
+test("série: bloco en opcional", () => {
+  const s = serie("s", { title: "Série", en: { title: "Series", description: "About" } });
   assert.deepEqual(s.translations, { en: { title: "Series", description: "About" } });
-  assert.throws(() => parseSeries("- id: s\n  title: S\n  en:\n    description: x\n"), /'en'/);
+  assert.throws(() => serie("s", { title: "S", en: { description: "x" } }), /'en'/);
 });
 
 test("formatDay por idioma", () => {

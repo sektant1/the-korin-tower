@@ -1,0 +1,10 @@
+title: Escreva seu próprio malloc
+description: Aqueça com bits e uma calculadora de pilha, depois gerencie um heap de verdade com first-fit.
+en:
+  title: Write your own malloc
+  description: Warm up with bits and a stack calculator, then manage a real heap with first-fit.
+steps:
+  - truques-com-bits
+  - calculadora-rpn
+  - alocador-first-fit
+order: 5

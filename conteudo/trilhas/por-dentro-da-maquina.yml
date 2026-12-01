@@ -1,0 +1,15 @@
+title: Por dentro da máquina
+description: Interpretadores, memória e cache. O que acontece embaixo do seu código, escrito por você.
+en:
+  title: Inside the machine
+  description: Interpreters, memory and cache. What happens beneath your code, written by you.
+steps:
+  - rle
+  - calculadora-rpn
+  - maquina-de-pilha
+  - regex-simples
+  - alocador-first-fit
+  - simulador-de-cache
+  - mark-and-sweep
+  - interpretador-brainfuck
+order: 4

@@ -1,0 +1,7 @@
+name: Sistemas
+icon: tower
+description: Alocadores, parsers, interpretadores, emuladores e redes.
+en:
+  name: Systems
+  description: Allocators, parsers, interpreters, emulators and networking.
+order: 5

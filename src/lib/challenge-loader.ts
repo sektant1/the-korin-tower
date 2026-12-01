@@ -4,7 +4,7 @@ import { existsSync } from "node:fs";
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import matter from "gray-matter";
-import YAML from "yaml";
+import { blank, catalogOrder, readTranslation, readYamlDir, SLUG_RE } from "./catalogo-load";
 import type { CategoryText, ChallengeText, TrackText, Translations } from "../i18n/content";
 import { AndarError, type Andar } from "./andares";
 import { loadAndares } from "./andares-load";
@@ -57,7 +57,7 @@ export interface LoadedChallenge {
 
 export class ChallengeError extends Error {}
 
-export const SLUG_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+export { SLUG_RE } from "./catalogo-load";
 
 /** Texto em Markdoc (enunciado, notas, dicas): erro de sintaxe barra o seed e o verify. */
 function checkMarkdoc(source: string, where: string) {
@@ -70,20 +70,12 @@ async function readOptional(file: string): Promise<string | null> {
 }
 
 export async function loadCategories(root: string): Promise<LoadedCategory[]> {
-  const raw = YAML.parse(await readFile(path.join(root, "categories.yml"), "utf8"));
-  if (!Array.isArray(raw)) throw new ChallengeError("categories.yml deve ser uma lista");
-  return raw.map((c, i) => {
-    if (!c?.id || !SLUG_RE.test(c.id) || !c.name) {
-      throw new ChallengeError(`categories.yml item ${i}: precisa de 'id' (slug) e 'name'`);
-    }
-    const translations: Translations<CategoryText> = {};
-    if (c.en !== undefined) {
-      if (typeof c.en?.name !== "string" || !c.en.name.trim()) {
-        throw new ChallengeError(`categories.yml item ${i} ('${c.id}'): 'en' precisa de 'name'`);
-      }
-      translations.en = { name: c.en.name.trim(), description: String(c.en.description ?? "").trim() };
-    }
-    return { id: c.id, name: c.name, icon: c.icon ?? "floppy", description: c.description ?? "", order: i, translations };
+  const items = await readYamlDir(root, "conteudo/categorias");
+  return items.map(({ id, file, data: c }) => {
+    if (typeof c.name !== "string" || !c.name.trim()) throw new ChallengeError(`${file}: precisa de 'name'`);
+    const en = readTranslation(c.en, "name", file);
+    return { id, name: c.name, icon: blank(c.icon) ? "floppy" : String(c.icon), description: String(c.description ?? ""),
+      order: catalogOrder(c), translations: en ? { en: { name: en.title, description: en.description } } : {} };
   });
 }
 
@@ -165,7 +157,7 @@ export function parseMeta(
   if (typeof slug !== "string" || !SLUG_RE.test(slug)) throw new ChallengeError(`${where}: slug inválido '${slug}'`);
   if (typeof fm.title !== "string" || !fm.title.trim()) throw new ChallengeError(`${where}: 'title' obrigatório`);
   const category = (fm.category as string | undefined) ?? defaults.category;
-  if (!categories.has(category)) throw new ChallengeError(`${where}: categoria '${category}' não está em categories.yml`);
+  if (!categories.has(category)) throw new ChallengeError(`${where}: categoria '${category}' não está em conteudo/categorias`);
   const difficulty = Number(fm.difficulty);
   if (!Number.isInteger(difficulty) || difficulty < 1 || difficulty > 5) {
     throw new ChallengeError(`${where}: 'difficulty' deve ser inteiro de 1 a 5`);
@@ -255,35 +247,30 @@ export interface LoadedTrack {
 }
 
 /**
- * Trilhas: challenges/tracks.yml, uma lista de { id, title, description, steps }.
+ * Trilhas: um arquivo por item em conteudo/trilhas.
  * @param kinds slug -> tipo de cada desafio existente
  */
 export async function loadTracks(root: string, kinds: Map<string, ChallengeKind>): Promise<{ tracks: LoadedTrack[]; errors: string[] }> {
-  const raw = await readOptional(path.join(root, "tracks.yml"));
-  if (raw === null) return { tracks: [], errors: [] };
-  const list = YAML.parse(raw) ?? [];
-  if (!Array.isArray(list)) return { tracks: [], errors: ["tracks.yml deve ser uma lista"] };
+  const list = await readYamlDir(root, "conteudo/trilhas");
   const tracks: LoadedTrack[] = [];
   const errors: string[] = [];
-  const seen = new Set<string>();
-  list.forEach((t, i) => {
-    const where = `tracks.yml item ${i}${t?.id ? ` (${t.id})` : ""}`;
-    if (typeof t?.id !== "string" || !SLUG_RE.test(t.id) || typeof t.title !== "string" || !t.title.trim()) {
-      return errors.push(`${where}: precisa de 'id' (slug) e 'title'`);
+  list.forEach(({ id, file: where, data: t }) => {
+    if (typeof t.title !== "string" || !t.title.trim()) {
+      return errors.push(`${where}: precisa de 'title'`);
     }
-    if (seen.has(t.id)) return errors.push(`${where}: id repetido`);
-    seen.add(t.id);
     const steps: string[] = Array.isArray(t.steps) ? t.steps.map(String) : [];
     if (!steps.length) return errors.push(`${where}: 'steps' deve listar ao menos um desafio`);
     if (new Set(steps).size !== steps.length) return errors.push(`${where}: desafio repetido em 'steps'`);
     const missing = steps.filter((s) => !kinds.has(s));
     if (missing.length) return errors.push(`${where}: desafio(s) inexistente(s): ${missing.join(", ")}`);
     const translations: Translations<TrackText> = {};
-    if (t.en !== undefined) {
-      if (typeof t.en?.title !== "string" || !t.en.title.trim()) return errors.push(`${where}: 'en' precisa de 'title'`);
-      translations.en = { title: t.en.title.trim(), description: String(t.en.description ?? "").trim() };
+    try {
+      const en = readTranslation(t.en, "title", where);
+      if (en) translations.en = en;
+    } catch (error) {
+      return errors.push((error as Error).message);
     }
-    tracks.push({ id: t.id, title: t.title.trim(), description: String(t.description ?? "").trim(), steps, order: i, translations });
+    tracks.push({ id, title: t.title.trim(), description: String(t.description ?? "").trim(), steps, order: catalogOrder(t), translations });
   });
   return { tracks, errors };
 }
@@ -291,7 +278,7 @@ export async function loadTracks(root: string, kinds: Map<string, ChallengeKind>
 /** Desafios ficam em challenges/<categoria>/<slug>/README.md */
 export async function loadAll(repoRoot: string) {
   const root = path.join(repoRoot, "challenges");
-  const categories = await loadCategories(root);
+  const categories = await loadCategories(repoRoot);
   const catIds = new Set(categories.map((c) => c.id));
   const challenges: LoadedChallenge[] = [];
   const errors: string[] = [];
@@ -321,7 +308,7 @@ export async function loadAll(repoRoot: string) {
     if (seen.has(c.slug)) errors.push(`slug duplicado '${c.slug}': ${seen.get(c.slug)} e ${c.sourceDir}`);
     seen.set(c.slug, c.sourceDir);
   }
-  const { tracks, errors: trackErrors } = await loadTracks(root, new Map(challenges.map((c) => [c.slug, c.kind])));
+  const { tracks, errors: trackErrors } = await loadTracks(repoRoot, new Map(challenges.map((c) => [c.slug, c.kind])));
   errors.push(...trackErrors);
   return { andares, categories, challenges, tracks, errors };
 }

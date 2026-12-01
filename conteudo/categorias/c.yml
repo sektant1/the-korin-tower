@@ -1,0 +1,7 @@
+name: C
+icon: floppy
+description: Ponteiros, malloc e muita coragem.
+en:
+  name: C
+  description: Pointers, malloc and a lot of courage.
+order: 1

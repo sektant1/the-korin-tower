@@ -1,10 +1,10 @@
 // Biblioteca: posts em Markdown (tutoriais, guias, referências) versionados em /biblioteca.
 // Este arquivo só valida e organiza; não lê disco nem renderiza (testável sem Next).
 import matter from "gray-matter";
-import YAML from "yaml";
 import { DOC_KINDS, isDocKind, type DocKind } from "./kinds";
 import { pickScene } from "../andares";
 import { validarConteudo } from "../render";
+import { blank, catalogOrder, readTranslation } from "../catalogo-load";
 
 export { DOC_KINDS, formatDay, isDocKind, type DocKind } from "./kinds";
 
@@ -183,26 +183,14 @@ export function parseDoc(raw: string, file: string): Doc {
   };
 }
 
-export function parseSeries(raw: string): Series[] {
-  const list = YAML.parse(raw) ?? [];
-  if (!Array.isArray(list)) throw new DocError("biblioteca/series.yml deve ser uma lista");
-  return list.map((s, i) => {
-    if (!s?.id || !DOC_SLUG_RE.test(s.id) || typeof s.title !== "string") {
-      throw new DocError(`biblioteca/series.yml item ${i}: precisa de 'id' (slug) e 'title'`);
-    }
-    const scene = s.scene === undefined || s.scene === null ? null : Number(s.scene);
-    if (scene !== null && (!Number.isInteger(scene) || scene < 1)) {
-      throw new DocError(`biblioteca/series.yml item ${i} ('${s.id}'): 'scene' deve ser o número de um andar (>= 1)`);
-    }
-    const translations: Series["translations"] = {};
-    if (s.en !== undefined) {
-      if (typeof s.en?.title !== "string" || !s.en.title.trim()) {
-        throw new DocError(`biblioteca/series.yml item ${i} ('${s.id}'): 'en' precisa de 'title'`);
-      }
-      translations.en = { title: s.en.title.trim(), description: String(s.en.description ?? "").trim() };
-    }
-    return { id: s.id, title: s.title, description: typeof s.description === "string" ? s.description.trim() : "", order: i, scene, translations };
-  });
+export function parseSeries({ id, file, data: s }: { id: string; file: string; data: Record<string, unknown> }): Series {
+  if (typeof s.title !== "string" || !s.title.trim()) throw new DocError(`${file}: precisa de 'title'`);
+  const scene = blank(s.scene) ? null : Number(s.scene);
+  if (scene !== null && (!Number.isInteger(scene) || scene < 1)) {
+    throw new DocError(`${file}: 'scene' deve ser o número de um andar (>= 1)`);
+  }
+  const en = readTranslation(s.en, "title", file);
+  return { id, title: s.title, description: String(s.description ?? "").trim(), order: catalogOrder(s), scene, translations: en ? { en } : {} };
 }
 
 /** Erros que dependem do conjunto todo: slugs repetidos, série inexistente, partes repetidas. */
@@ -212,7 +200,7 @@ export function checkLibrary(docs: Doc[], series: Series[], total: number): void
     if (d.scene !== null && d.scene > total) throw new DocError(`biblioteca/${d.file}: 'scene' vai de 1 a ${total} (os andares de conteudo/andares)`);
   }
   for (const s of series) {
-    if (s.scene !== null && s.scene > total) throw new DocError(`biblioteca/series.yml ('${s.id}'): 'scene' vai de 1 a ${total} (os andares de conteudo/andares)`);
+    if (s.scene !== null && s.scene > total) throw new DocError(`conteudo/series/${s.id}.yml: 'scene' vai de 1 a ${total} (os andares de conteudo/andares)`);
   }
   const seen = new Map<string, string>();
   for (const d of docs) {
@@ -224,7 +212,7 @@ export function checkLibrary(docs: Doc[], series: Series[], total: number): void
   const parts = new Map<string, string>();
   for (const d of docs) {
     if (!d.series) continue;
-    if (!ids.has(d.series)) throw new DocError(`biblioteca/${d.file}: série '${d.series}' não está em series.yml`);
+    if (!ids.has(d.series)) throw new DocError(`biblioteca/${d.file}: série '${d.series}' não está em conteudo/series`);
     if (d.part === null) continue;
     const key = `${d.series}#${d.part}`;
     const other = parts.get(key);

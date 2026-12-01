@@ -12,10 +12,10 @@ const nextConfig: NextConfig = {
     "/galeria": ["./public/assets/dragon-ball-gifs/**/*"],
     "/challenge-assets/**": ["./challenges/**/assets/**/*"],
     // Biblioteca: posts em Markdown lidos do disco (src/lib/biblioteca).
-    "/biblioteca/**": ["./biblioteca/**/*.md", "./biblioteca/series.yml"],
+    "/biblioteca/**": ["./biblioteca/**/*.md"],
     "/biblioteca-assets/**": ["./biblioteca/assets/**/*"],
-    "/feed.xml": ["./biblioteca/**/*.md", "./biblioteca/series.yml"],
-    "/desafio/**": ["./biblioteca/**/*.md", "./biblioteca/series.yml"],
+    "/feed.xml": ["./biblioteca/**/*.md"],
+    "/desafio/**": ["./biblioteca/**/*.md"],
     "/cli/korin.mjs": ["./cli/korin.mjs"], // a CLI é servida pelo site (Fase 6)
     "/install.sh": ["./cli/install.sh"],
     "/install.ps1": ["./cli/install.ps1"],

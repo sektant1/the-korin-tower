@@ -1,0 +1,7 @@
+name: Rust
+icon: aura
+description: O borrow checker é seu amigo. Às vezes.
+en:
+  name: Rust
+  description: The borrow checker is your friend. Sometimes.
+order: 3

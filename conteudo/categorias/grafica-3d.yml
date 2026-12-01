@@ -1,0 +1,7 @@
+name: Computação Gráfica 3D
+icon: radar
+description: Ray tracing, rasterização e shaders.
+en:
+  name: 3D Computer Graphics
+  description: Ray tracing, rasterization and shaders.
+order: 4

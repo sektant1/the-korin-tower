@@ -1,0 +1,7 @@
+name: C++
+icon: capsule
+description: Templates, RAII e mensagens de erro de 400 linhas.
+en:
+  name: C++
+  description: Templates, RAII and 400-line error messages.
+order: 2
