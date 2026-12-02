@@ -116,6 +116,12 @@ npm run verify                # roda cada solução de referência contra todos 
 npm run db:down               # para o PostgreSQL (os dados ficam no volume)
 ```
 
+O PostgreSQL do Docker usa `127.0.0.1:55432` no host. Se você já tem um `.env`
+com o banco local na porta `5432`, atualize o host e a porta em `DATABASE_URL`
+(e `DIRECT_URL`, se for local) e rode `npm run db:up`. O volume é mantido.
+Para usar outra porta no host, defina `POSTGRES_PORT` no `.env` e use a mesma
+porta na URL. Entre contêineres, o endereço continua `db:5432`.
+
 Para usar o Supabase em vez do Docker, ajuste `DATABASE_URL` no `.env` e rode `npx prisma migrate deploy && npm run seed`.
 
 ## Idiomas (pt / en)

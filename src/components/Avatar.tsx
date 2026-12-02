@@ -47,6 +47,19 @@ const GUEST_STARS: [number, number, string][] = [
   [1, 9, "#99ccff"],
   [18, 10, "#fff"],
 ];
+const GUEST_PATHS = new Map<string, string>();
+
+function addGuestPixel(x: number, y: number, color: string) {
+  GUEST_PATHS.set(color, `${GUEST_PATHS.get(color) ?? ""}M${x} ${y}h1v1h-1z`);
+}
+
+for (const [x, y, color] of GUEST_STARS) addGuestPixel(x, y, color);
+GUEST_ROWS.forEach((row, y) => {
+  for (let x = 0; x < row.length; x++) {
+    const color = GUEST_COLORS[row[x]];
+    if (color) addGuestPixel(x, y, color);
+  }
+});
 
 /** Avatar de quem não entrou: genérico, sem ser nenhum personagem. */
 export function GuestAvatar({ size = "md", className }: { size?: AvatarSize; className?: string }) {
@@ -56,12 +69,9 @@ export function GuestAvatar({ size = "md", className }: { size?: AvatarSize; cla
     <span className={`avatar avatar-${size} ${className ?? ""}`} title={t("guest")}>
       <svg viewBox="0 0 20 20" width={px} height={px} shapeRendering="crispEdges" aria-hidden="true">
         <rect width="20" height="20" fill="#171028" />
-        {GUEST_STARS.map(([x, y, c]) => (
-          <rect key={`${x}-${y}`} x={x} y={y} width="1" height="1" fill={c} />
+        {Array.from(GUEST_PATHS, ([fill, d]) => (
+          <path key={fill} fill={fill} d={d} />
         ))}
-        {GUEST_ROWS.flatMap((row, y) =>
-          [...row].map((ch, x) => (ch in GUEST_COLORS ? <rect key={`${x}-${y}`} x={x} y={y} width="1" height="1" fill={GUEST_COLORS[ch]} /> : null)),
-        )}
       </svg>
     </span>
   );

@@ -24,12 +24,12 @@ services:
         condition: service_healthy
 
   # Mesmo motor do Supabase. Dev local com o app fora do container:
-  #   docker compose up -d db   e no .env: DATABASE_URL="postgresql://korin:korin@localhost:5432/korin"
+  #   docker compose up -d db   e no .env: DATABASE_URL="postgresql://korin:korin@127.0.0.1:55432/korin"
   db:
     image: postgres:17-alpine
     restart: unless-stopped
     ports:
-      - "127.0.0.1:5432:5432" # só na máquina local
+      - "127.0.0.1:${POSTGRES_PORT:-55432}:5432" # só na máquina local
     environment:
       POSTGRES_USER: korin
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-korin}
